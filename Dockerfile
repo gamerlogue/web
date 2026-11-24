@@ -8,7 +8,7 @@
 # min-size build: no plugins, tree-sitter grammars or networking (update checks, telemetry).
 ###########################################
 FROM alpine:3.23 AS fresh
-RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.8/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
+RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
     | tar -xJ -C /usr/local/bin --strip-components=1 "fresh-min-size-$(uname -m)-unknown-linux-musl/fresh"
 
 ###########################################
@@ -100,7 +100,7 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
     chown ${USER} /var/log/frankenphp
 
 # Install Dev specific helpers
-COPY --from=oven/bun:1.4.3-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
 
 # SSL Certs permissions for Sail/Local dev
 RUN mkdir -p /etc/ssl/certs /usr/local/share/ca-certificates \
@@ -160,7 +160,7 @@ RUN php artisan wayfinder:generate --path=resources/ts
 ###########################################
 # Frontend Build
 ###########################################
-FROM oven/bun:1.4.3-alpine AS build
+FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app
 COPY --link package.json bun.lock bunfig.toml ./
 
