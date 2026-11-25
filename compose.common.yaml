@@ -13,9 +13,6 @@ services:
     healthcheck:
       test: [CMD, healthcheck-octane]
       start_period: 10s
-    volumes:
-      - caddy_config:/config:rw
-      - caddy_data:/data:rw
     depends_on:
       mysql:
         condition: service_healthy
@@ -139,7 +136,5 @@ services:
     cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
 
 volumes:
-  caddy_config:
-  caddy_data:
   mysql:
   redis:
