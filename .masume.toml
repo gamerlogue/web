@@ -1,0 +1,17 @@
+# masume profiles for the dev containers (`masume` inside them). On Kubernetes the image
+# writes its own from the pod env, see the Dockerfile.
+[profile.db]
+engine = "postgres"
+host = "pgsql"
+port = 5432
+database = "laravel"
+user = "sail"
+auth = "prompt"
+env = "dev"
+
+[profile.redis]
+engine = "redis"
+host = "redis"
+port = 6379
+database = "0"
+env = "dev"
