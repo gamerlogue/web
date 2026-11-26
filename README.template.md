@@ -6,7 +6,7 @@ containers, and the shared CI with release MR and deploys.
 ```mermaid
 flowchart LR
     B["🌍 https://laravel.localhost"] --> L["🔴 laravel<br/>Octane + FrankenPHP"]
-    L --> DB[("🐬 mysql<br/>data, sessions, jobs")] & R[("🔴 redis<br/>cache")]
+    L --> DB[("🐘 pgsql<br/>data, sessions, jobs")] & R[("🔴 redis<br/>cache")]
     Q["📨 queue<br/>queue:work"] & T["⏰ task<br/>schedule:work"] --> DB
     L -- mail --> M["📬 mailpit<br/>http://localhost:8025"]
 ```
@@ -66,8 +66,8 @@ variables below. Those that matter on a deployment:
 |---|---|---|---|
 | `APP_KEY` | ✅ | | encryption key, unique per environment: `php artisan key:generate --show` |
 | `APP_URL` | ✅ in production | `http://localhost` | base of the generated URLs |
-| `DB_CONNECTION` | ✅ in production | `sqlite` | the default is a file inside the container, lost on restart: set `mysql` |
-| `DB_HOST`, `DB_PORT` | | `127.0.0.1`, `3306` | |
+| `DB_CONNECTION` | ✅ in production | `sqlite` | the default is a file inside the container, lost on restart: set `pgsql` |
+| `DB_HOST`, `DB_PORT` | | `127.0.0.1`, `5432` | |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | | `laravel`, `root`, empty | |
 | `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` | | `database` | `redis` needs the `REDIS_*` below |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | | `127.0.0.1`, `6379`, none | |
@@ -103,7 +103,7 @@ variables below. Those that matter on a deployment:
 | `sail` | Laravel Sail (`sail up -d`, `sail down`, `sail restart`) |
 | `artisan`, `php`, `composer`, `tinker` | in the app container |
 | `node`, `npm`, `bun` | in the app container |
-| `mysql` | the MySQL client |
+| `psql` | the PostgreSQL client |
 | `shell` / `root-shell` | a shell in the container (as user / as root) |
 | `share`, `open` | Sail's `share` (public URL) and `open` (the site in your browser) |
 

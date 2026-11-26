@@ -24,10 +24,10 @@ services:
       service: queue
     env_file: [.env]
 
-  mysql:
+  pgsql:
     extends:
       file: compose.common.yaml
-      service: mysql
+      service: pgsql
 
   redis:
     extends:
@@ -35,5 +35,5 @@ services:
       service: redis
 
 volumes:
-  mysql:
+  pgsql:
   redis:
