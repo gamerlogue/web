@@ -14,7 +14,7 @@ services:
       test: [CMD, healthcheck-octane]
       start_period: 10s
     depends_on:
-      mysql:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -61,7 +61,7 @@ services:
         max-size: 10m
         max-file: 3
     depends_on:
-      mysql:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -84,25 +84,26 @@ services:
         max-size: 10m
         max-file: 3
     depends_on:
-      mysql:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
     security_opt:
       - no-new-privileges:true
 
-  mysql:
+  pgsql:
     restart: unless-stopped
-    image: 'mysql:9.7'
+    # Official postgres image plus an automatic pg_upgrade of the data directory on major bumps
+    image: 'pgautoupgrade/pgautoupgrade:18-alpine'
     environment:
-      MYSQL_ROOT_PASSWORD: '${DB_ROOT_PASSWORD:-$DB_PASSWORD}'
-      MYSQL_DATABASE: '${DB_DATABASE}'
-      MYSQL_USER: '${DB_USERNAME}'
-      MYSQL_PASSWORD: '${DB_PASSWORD:?DB_PASSWORD required}'
+      POSTGRES_DB: '${DB_DATABASE}'
+      POSTGRES_USER: '${DB_USERNAME}'
+      POSTGRES_PASSWORD: '${DB_PASSWORD:?DB_PASSWORD required}'
     volumes:
-      - 'mysql:/var/lib/mysql'
+      # Since 18 PGDATA is /var/lib/postgresql/<major>/docker: mount the parent, as the image declares
+      - 'pgsql:/var/lib/postgresql'
     healthcheck:
-      test: [CMD, mysqladmin, ping, '-p${DB_PASSWORD:?DB_PASSWORD required}']
+      test: [CMD, pg_isready, -U, '${DB_USERNAME}', -d, '${DB_DATABASE}']
       retries: 3
       timeout: 5s
     logging:
@@ -113,7 +114,7 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER, KILL]
 
   redis:
     restart: unless-stopped
@@ -136,5 +137,5 @@ services:
     cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
 
 volumes:
-  mysql:
+  pgsql:
   redis:

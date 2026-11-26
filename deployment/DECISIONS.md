@@ -214,9 +214,8 @@ becomes PID 1 and forwards SIGHUP/SIGINT/SIGTERM to its children.
 ## Security
 
 ### Service ports are published in dev only
-MySQL, Redis, 443 and Caddy's admin API live in `compose.yaml`. `compose.common.yaml` (which
-`compose.prod.yaml` also extends) publishes only the application port. Likewise
-`MYSQL_ALLOW_EMPTY_PASSWORD` and `MYSQL_ROOT_HOST: '%'` exist in dev only.
+PostgreSQL, Redis, 443 and Caddy's admin API live in `compose.yaml`. `compose.common.yaml` (which
+`compose.prod.yaml` also extends) publishes only the application port.
 
 Beware when editing `compose.prod.yaml`: `depends_on` in short form **wins over** the long form inherited
 through `extends`, silently downgrading `service_healthy` to `service_started`. Check with
@@ -229,20 +228,22 @@ so it must not bind on every interface. Under Octane the image takes the address
 adapted config: `"admin":{"listen":"localhost:2019"}`). `CADDY_ADMIN="localhost:2019"` stays in the
 `Dockerfile` because `start-container-dev.sh` extracts the port from it with `awk -F:`.
 
-### `cap_drop: [ALL]` on mysql and redis, not on laravel
-On mysql and redis adding back `CHOWN`, `SETUID`, `SETGID` and `DAC_OVERRIDE` is enough, *verified*, both
-come up healthy from a clean volume, database init included, with no permission errors. On the `laravel`
+### `cap_drop: [ALL]` on pgsql and redis, not on laravel
+On redis adding back `CHOWN`, `SETUID`, `SETGID` and `DAC_OVERRIDE` is enough. pgsql also needs `FOWNER`
+(the entrypoint `chmod`s the data and socket directories) and `KILL` (pgautoupgrade's root wrapper
+forwards SIGTERM to the postgres-owned server: without it `docker stop` ends in SIGKILL). *Verified*: both
+come up healthy from a clean volume, database init and a 16 → 18 upgrade included, and pgsql stops cleanly. On the `laravel`
 service it is not: FrankenPHP binds port 80, so it would need `CAP_NET_BIND_SERVICE` plus the capabilities
 the entrypoint uses as root before dropping to `www-data`: a six-entry list that breaks on the first base
 image update. `no-new-privileges`, enabled on every service, already closes the main privilege escalation
 path.
 
-### `MYSQL_ROOT_PASSWORD` can be separated
-`${DB_ROOT_PASSWORD:-$DB_PASSWORD}`: where it matters you set a root password distinct from the <!-- betterleaks:allow -->
-application user's, where it doesn't nothing changes.
+### The application user is the PostgreSQL superuser
+The image creates `POSTGRES_USER` as superuser, with no separate root account. A restricted application
+role would need an init script; where it matters (production on Kubernetes) the database is RDS anyway.
 
 ### `env_file: .env` only where it is needed
-Not on `mysql` and `redis`. It would inject `APP_KEY`, SMTP credentials and API tokens into containers
+Not on `pgsql` and `redis`. It would inject `APP_KEY`, SMTP credentials and API tokens into containers
 that have no use for them (readable via `docker inspect` and `/proc/1/environ`) and it does not help
 `${…}` interpolation anyway, which Compose resolves from the project directory's `.env`.
 
@@ -268,11 +269,13 @@ authentication: the container says so in its own logs. In production the passwor
 time.
 
 ### Unpinned images
-`mysql`, `redis:alpine`, `axllent/mailpit:latest`: we want automatic updates. The PHP base image is
-release-pinned (`8.5-frankenphp-alpine-vX.Y.Z`) and bumped by Renovate. The risk is a MySQL major bump that makes the existing data directory unreadable.
+`redis:alpine`, `axllent/mailpit:latest`: we want automatic updates. The PHP base image is
+release-pinned (`8.5-frankenphp-alpine-vX.Y.Z`) and bumped by Renovate. PostgreSQL is pinned to its major
+(`pgautoupgrade/pgautoupgrade:18-alpine`): Renovate proposes the bump, and the image runs `pg_upgrade` on
+the existing data directory at the first start of the new major.
 
 ### Development tooling in the `base` stage
-`vim`, `fish`, `git`, `mariadb-client`, `micro`, `nss-tools`, `xh`, `wget` and `iputils` sit in `base` and
+`vim`, `fish`, `git`, `postgresql18-client`, `micro`, `nss-tools`, `xh`, `wget` and `iputils` sit in `base` and
 are therefore inherited by `prod`, because debugging in production does happen. The price is image size
 and attack surface: an attacker who gets code execution finds a DB client and network tools ready to use.
 `unzip` is genuinely needed, for Composer. `expect` used to be, for `unbuffer`, and was dropped once

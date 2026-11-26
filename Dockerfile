@@ -46,7 +46,7 @@ RUN apk add --no-cache --update \
     git \
     iputils \
     jq \
-    mariadb-client \
+    postgresql18-client \
     micro \
     nss-tools \
     tzdata \
