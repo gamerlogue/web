@@ -54,6 +54,9 @@ _OLD_VIRTUAL_PATH="$PATH"
 PATH="$VIRTUAL_ENV/bin:$PATH"
 export PATH
 
+# Shared local CA of the templates: created here, as the user, or Docker creates it as root
+mkdir -p ~/.caddy/ca
+
 # Set sail aliases
 alias sail='docker compose'
 alias artisan='./vendor/bin/sail artisan'
