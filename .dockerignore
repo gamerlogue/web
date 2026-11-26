@@ -506,3 +506,5 @@ storage/framework/testing/**/*
 storage/framework/views/**/*
 !storage/framework/views/**/.gitignore
 
+# Dev-only masume profiles: the image writes its own on Kubernetes
+.masume.toml

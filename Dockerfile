@@ -12,6 +12,17 @@ RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-m
     | tar -xJ -C /usr/local/bin --strip-components=1 "fresh-min-size-$(uname -m)-unknown-linux-musl/fresh"
 
 ###########################################
+# masume, terminal database client: the binary of its release, checked against its checksums.
+###########################################
+FROM alpine:3.24 AS masume
+ARG TARGETARCH
+WORKDIR /tmp/masume
+RUN wget -q "https://github.com/masumedb/masume/releases/download/v0.0.18/masume_0.0.18_linux_${TARGETARCH}.tar.gz" \
+        "https://github.com/masumedb/masume/releases/download/v0.0.18/checksums.txt" \
+    && grep " masume_0.0.18_linux_${TARGETARCH}.tar.gz$" checksums.txt | sha256sum -c \
+    && tar -xzf "masume_0.0.18_linux_${TARGETARCH}.tar.gz" masume
+
+###########################################
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
 ###########################################
 # Release-pinned tag, bumped by Renovate (versioning rule in renovate.json).
@@ -56,6 +67,43 @@ RUN apk add --no-cache --update \
     xh
 
 COPY --from=fresh /usr/local/bin/fresh /usr/local/bin/fresh
+
+COPY --from=masume /tmp/masume/masume /usr/local/libexec/masume
+# masume profiles can't read env vars: on Kubernetes this wrapper writes them from the pod env, the
+# passwords as env references. In dev, .masume.toml points at the compose containers.
+COPY --chmod=755 <<'SH' /usr/local/bin/masume
+#!/bin/sh
+if [ -n "${KUBERNETES_SERVICE_HOST:-}" ]; then
+    dir="${XDG_CONFIG_HOME:-$HOME/.config}/masume"
+    mkdir -p "$dir"
+    {
+        printf '[masume]\nversion = 1\n'
+        [ -z "${DB_HOST:-}" ] || cat <<TOML
+
+[profile.db]
+engine = "postgres"
+host = "$DB_HOST"
+port = ${DB_PORT:-5432}
+database = "$DB_DATABASE"
+user = "$DB_USERNAME"
+auth = "password"
+password_env = "DB_PASSWORD"
+env = "prod"
+TOML
+        [ -z "${REDIS_HOST:-}" ] || cat <<TOML
+
+[profile.redis]
+engine = "redis"
+host = "$REDIS_HOST"
+port = ${REDIS_PORT:-6379}
+database = "${REDIS_DB:-0}"
+env = "prod"
+TOML
+        [ -z "${REDIS_HOST:-}" ] || [ -z "${REDIS_PASSWORD:-}" ] || printf 'auth = "password"\npassword_env = "REDIS_PASSWORD"\n'
+    } > "$dir/config.toml"
+fi
+exec /usr/local/libexec/masume "$@"
+SH
 
 # The image's Caddyfile imports these folders by glob; under Octane they are the only way in
 # (CADDY_GLOBAL_OPTIONS is ignored, CADDY_SERVER_EXTRA_DIRECTIVES overwritten). Symlinks rather than
