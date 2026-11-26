@@ -17,10 +17,13 @@ RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-m
 FROM alpine:3.24 AS masume
 ARG TARGETARCH
 WORKDIR /tmp/masume
-RUN wget -q "https://github.com/masumedb/masume/releases/download/v0.0.18/masume_0.0.18_linux_${TARGETARCH}.tar.gz" \
-        "https://github.com/masumedb/masume/releases/download/v0.0.18/checksums.txt" \
-    && grep " masume_0.0.18_linux_${TARGETARCH}.tar.gz$" checksums.txt | sha256sum -c \
-    && tar -xzf "masume_0.0.18_linux_${TARGETARCH}.tar.gz" masume
+# The version only in the release URL: the one place Renovate's GitHub-release manager bumps.
+RUN release=https://github.com/masumedb/masume/releases/download/v0.0.18/ \
+    && version=$(basename "$release") && version=${version#v} \
+    && file="masume_${version}_linux_${TARGETARCH}.tar.gz" \
+    && wget -q "$release$file" "${release}checksums.txt" \
+    && grep " $file$" checksums.txt | sha256sum -c \
+    && tar -xzf "$file" masume
 
 ###########################################
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
