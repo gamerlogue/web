@@ -35,7 +35,5 @@ services:
       service: redis
 
 volumes:
-  caddy_config:
-  caddy_data:
   mysql:
   redis:

@@ -33,7 +33,11 @@ services:
       WEBSERVER: ${WEBSERVER:-octane-watch}
       # Octane's `auto` starts one worker per host CPU, each holding the whole app in memory
       EXTRA_OCTANE_FLAGS: '${EXTRA_OCTANE_FLAGS:---workers=2}'
+    # Caddy's certificates and config, dev only: the prod image runs as another user, and a volume
+    # belongs to whoever creates it.
     volumes:
+      - caddy_config:/config:rw
+      - caddy_data:/data:rw
       - '.:/var/www/html'
       # Terminates TLS for the Vite port: see the comment inside the file
       - './deployment/dev/vite.caddyfile:/etc/frankenphp/caddyfile.d/vite.caddyfile:ro'
