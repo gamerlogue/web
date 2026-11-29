@@ -171,6 +171,21 @@ test('followers are told what a followed user completed, reviewed or listed, if 
     expect(collect(notificationsOf($follower))->pluck('verb')->all())->toBe(['list_created']);
 });
 
+test('a follower in a block with the followed user is not told what they do', function () {
+    $author = User::factory()->create();
+    [$follower, $blocker] = User::factory()->count(2)->create();
+    $follower->follow($author);
+    $blocker->follow($author);
+    // Without events: a block ends the follow, and this checks the fan-out on its own.
+    UserBlock::withoutEvents(static fn () => UserBlock::create(['user_id' => $blocker->id, 'blocked_id' => $author->id]));
+
+    actingAsNative($author);
+    GameList::factory()->for($author)->create();
+
+    expect(collect(notificationsOf($follower))->pluck('type')->all())->toBe(['followed_user_activity'])
+        ->and(notificationsOf($blocker))->toBe([]);
+});
+
 test('earning a badge notifies the user who earned it', function () {
     $user = User::factory()->create(['nickname' => 'me', 'picture' => 'https://example.test/p.png']);
 
