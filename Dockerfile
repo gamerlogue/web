@@ -7,15 +7,29 @@
 # Fresh editor: Alpine doesn't package it, so the static (musl) binary of its release.
 # min-size build: no plugins, tree-sitter grammars or networking (update checks, telemetry).
 ###########################################
-FROM alpine:3.23 AS fresh
-RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.8/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
+FROM alpine:3.24 AS fresh
+RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
     | tar -xJ -C /usr/local/bin --strip-components=1 "fresh-min-size-$(uname -m)-unknown-linux-musl/fresh"
+
+###########################################
+# masume, terminal database client: the binary of its release, checked against its checksums.
+###########################################
+FROM alpine:3.24 AS masume
+ARG TARGETARCH
+WORKDIR /tmp/masume
+# The version only in the release URL: the one place Renovate's GitHub-release manager bumps.
+RUN release=https://github.com/masumedb/masume/releases/download/v0.0.18/ \
+    && version=$(basename "$release") && version=${version#v} \
+    && file="masume_${version}_linux_${TARGETARCH}.tar.gz" \
+    && wget -q "$release$file" "${release}checksums.txt" \
+    && grep " $file$" checksums.txt | sha256sum -c \
+    && tar -xzf "$file" masume
 
 ###########################################
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
 ###########################################
 # Release-pinned tag, bumped by Renovate (versioning rule in renovate.json).
-FROM serversideup/php:8.5-frankenphp-alpine-v5.1.2 AS base
+FROM serversideup/php:8.5-frankenphp-alpine-v5.2.2 AS base
 
 USER root
 RUN install-php-extensions apcu bcmath exif intl gd
@@ -52,7 +66,7 @@ RUN apk add --no-cache --update \
     git \
     iputils \
     jq \
-    mariadb-client \
+    postgresql18-client \
     micro \
     nss-tools \
     tzdata \
@@ -62,6 +76,43 @@ RUN apk add --no-cache --update \
     xh
 
 COPY --from=fresh /usr/local/bin/fresh /usr/local/bin/fresh
+
+COPY --from=masume /tmp/masume/masume /usr/local/libexec/masume
+# masume profiles can't read env vars: on Kubernetes this wrapper writes them from the pod env, the
+# passwords as env references. In dev, .masume.toml points at the compose containers.
+COPY --chmod=755 <<'SH' /usr/local/bin/masume
+#!/bin/sh
+if [ -n "${KUBERNETES_SERVICE_HOST:-}" ]; then
+    dir="${XDG_CONFIG_HOME:-$HOME/.config}/masume"
+    mkdir -p "$dir"
+    {
+        printf '[masume]\nversion = 1\n'
+        [ -z "${DB_HOST:-}" ] || cat <<TOML
+
+[profile.db]
+engine = "postgres"
+host = "$DB_HOST"
+port = ${DB_PORT:-5432}
+database = "$DB_DATABASE"
+user = "$DB_USERNAME"
+auth = "password"
+password_env = "DB_PASSWORD"
+env = "prod"
+TOML
+        [ -z "${REDIS_HOST:-}" ] || cat <<TOML
+
+[profile.redis]
+engine = "redis"
+host = "$REDIS_HOST"
+port = ${REDIS_PORT:-6379}
+database = "${REDIS_DB:-0}"
+env = "prod"
+TOML
+        [ -z "${REDIS_HOST:-}" ] || [ -z "${REDIS_PASSWORD:-}" ] || printf 'auth = "password"\npassword_env = "REDIS_PASSWORD"\n'
+    } > "$dir/config.toml"
+fi
+exec /usr/local/libexec/masume "$@"
+SH
 
 # The image's Caddyfile imports these folders by glob; under Octane they are the only way in
 # (CADDY_GLOBAL_OPTIONS is ignored, CADDY_SERVER_EXTRA_DIRECTIVES overwritten). Symlinks rather than
@@ -108,7 +159,7 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
     chown ${USER} /var/log/frankenphp
 
 # Install Dev specific helpers
-COPY --from=oven/bun:1.4.3-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
 
 # SSL Certs permissions for Sail/Local dev
 RUN mkdir -p /etc/ssl/certs /usr/local/share/ca-certificates \
@@ -182,7 +233,7 @@ RUN export DB_CONNECTION=sqlite \
 ###########################################
 # Frontend Build
 ###########################################
-FROM oven/bun:1.4.3-alpine AS build
+FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app
 COPY --link package.json bun.lock bunfig.toml ./
 

@@ -23,14 +23,10 @@ services:
       file: compose.common.yaml
       service: horizon
 
-  mariadb:
+  pgsql:
     extends:
       file: compose.common.yaml
-      service: mariadb
-    environment:
-      # Distinct from DB_PASSWORD, and required: the common file defaults it to empty so that
-      # development can rely on MARIADB_ALLOW_EMPTY_PASSWORD.
-      MARIADB_ROOT_PASSWORD: '${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD required}'
+      service: pgsql
 
   redis:
     extends:
@@ -38,7 +34,5 @@ services:
       service: redis
 
 volumes:
-  caddy_config:
-  caddy_data:
-  mariadb:
+  pgsql:
   redis:
