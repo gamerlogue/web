@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
     'accepted' => ':Attribute deve essere accettato.',
     'accepted_if' => ':Attribute deve essere accettato quando :other è :value.',
-    'active_url' => ':Attribute non è un URL valido.',
+    'active_url' => 'Il formato del campo :attribute non è valido.',
     'after' => ':Attribute deve essere una data successiva al :date.',
     'after_or_equal' => ':Attribute deve essere una data successiva o uguale al :date.',
     'alpha' => ':Attribute può contenere solo lettere.',
@@ -46,8 +46,8 @@ return [
     'email' => ':Attribute non è valido.',
     'encoding' => 'Il campo :attribute deve essere codificato in :encoding.',
     'ends_with' => ':Attribute deve finire con uno dei seguenti valori: :values',
-    'enum' => 'Il campo :attribute non è valido.',
-    'exists' => ':Attribute selezionato non è valido.',
+    'enum' => 'Il valore selezionato per :attribute non è valido.',
+    'exists' => 'Il valore selezionato per :attribute non è valido.',
     'extensions' => 'Il campo :attribute deve avere una delle seguenti estensioni: :values.',
     'file' => ':Attribute deve essere un file.',
     'filled' => 'Il campo :attribute deve contenere un valore.',
@@ -65,7 +65,7 @@ return [
     ],
     'hex_color' => 'Il campo :attribute deve essere un colore esadecimale valido.',
     'image' => ':Attribute deve essere un\'immagine.',
-    'in' => ':Attribute selezionato non è valido.',
+    'in' => 'Il valore selezionato per :attribute non è valido.',
     'in_array' => 'Il valore del campo :attribute non esiste in :other.',
     'in_array_keys' => 'Il campo :attribute deve contenere almeno una delle seguenti chiavi: :values.',
     'integer' => ':Attribute deve essere un numero intero.',
@@ -111,7 +111,7 @@ return [
     'missing_with_all' => 'Il campo :attribute deve mancare quando sono presenti :values.',
     'multiple_of' => ':Attribute deve essere un multiplo di :value',
     'not_in' => 'Il valore selezionato per :attribute non è valido.',
-    'not_regex' => 'Il formato di :attribute non è valido.',
+    'not_regex' => 'Il formato del campo :attribute non è valido.',
     'numeric' => ':Attribute deve essere un numero.',
     'password' => [
         'letters' => ':Attribute deve contenere almeno un carattere.',
@@ -158,4 +158,5 @@ return [
     'uppercase' => ':Attribute deve contenere solo caratteri maiuscoli.',
     'url' => 'Il formato del campo :attribute non è valido.',
     'uuid' => ':Attribute deve essere un UUID valido.',
+    'attributes' => [],
 ];
