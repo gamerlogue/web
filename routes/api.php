@@ -8,6 +8,7 @@ use App\Http\Controllers\IgdbProxyController;
 use App\Http\Controllers\ProfileStatsController;
 use App\Http\Controllers\ReadAllNotificationsController;
 use App\Http\Controllers\ReorderListController;
+use App\Http\Controllers\ReviewScoresController;
 use App\Http\Controllers\SanctumTokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,11 @@ Route::middleware('throttle:igdb')
     ->post('/igdb/{path}', [IgdbProxyController::class, 'handle'])
     ->where('path', '[a-z_]+(\.pb)?')
     ->name('igdb.proxy');
+
+// Public like the game page that shows it; every miss costs requests to Metacritic and OpenCritic.
+Route::get('/games/{igdbId}/review_scores', ReviewScoresController::class)
+    ->where('igdbId', '[1-9][0-9]*')
+    ->middleware('throttle:60,1,review-scores:');
 
 Route::get('/users/{user}/stats', ProfileStatsController::class)->middleware('auth:sanctum');
 
