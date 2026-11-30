@@ -7,7 +7,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use LaravelLang\Locales\Data\LocaleData;
 use LaravelLang\Locales\Facades\Locales;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,9 +20,7 @@ class LocaleMiddleware
         $availableLocales = cache()->remember(
             'available_locales:v3',
             now()->addDay(),
-            static fn (): array => Locales::available()
-                ->map(static fn (LocaleData $locale): string => $locale->locale->value)
-                ->all(),
+            static fn (): array => Locales::available()->values()->all(),
         );
 
         $locale = $request->session()->get('locale', $request->getPreferredLanguage($availableLocales));
