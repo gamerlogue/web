@@ -43,7 +43,11 @@ services:
       WEBSERVER: ${WEBSERVER:-octane-watch}
       # Octane's `auto` starts one worker per host CPU, each holding the whole app in memory
       EXTRA_OCTANE_FLAGS: '${EXTRA_OCTANE_FLAGS:---workers=2}'
+    # Caddy's certificates and config, dev only: the prod image runs as another user, and a volume
+    # belongs to whoever creates it.
     volumes:
+      - caddy_config:/config:rw
+      - caddy_data:/data:rw
       - '.:/var/www/html'
       # Terminates TLS for the Vite port: see the comment inside the file
       - './deployment/dev/vite.caddyfile:/etc/frankenphp/caddyfile.d/vite.caddyfile:ro'
@@ -71,20 +75,14 @@ services:
     volumes:
       - '.:/var/www/html'
 
-  mariadb:
+  pgsql:
     extends:
       file: compose.common.yaml
-      service: mariadb
-    # Dev only: performance_schema is unused here and costs ~200 MiB of idle RAM.
-    command: [--performance-schema=OFF]
+      service: pgsql
     ports:
-      - '${FORWARD_DB_PORT:-3306}:3306'
-    environment:
-      MARIADB_ALLOW_EMPTY_PASSWORD: 'yes'
-      MARIADB_ROOT_HOST: '%'
+      - '${FORWARD_DB_PORT:-5432}:5432'
     volumes:
-      - './vendor/laravel/sail/database/mariadb/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
-
+      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
 
   redis:
     extends:
@@ -117,6 +115,6 @@ services:
 volumes:
   caddy_config:
   caddy_data:
-  mariadb:
+  pgsql:
   redis:
   oidc-db:

@@ -13,11 +13,8 @@ services:
     healthcheck:
       test: [CMD, healthcheck-octane]
       start_period: 10s
-    volumes:
-      - caddy_config:/config:rw
-      - caddy_data:/data:rw
     depends_on:
-      mariadb:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -64,7 +61,7 @@ services:
         max-size: 10m
         max-file: 3
     depends_on:
-      mariadb:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -87,26 +84,26 @@ services:
         max-size: 10m
         max-file: 3
     depends_on:
-      mariadb:
+      pgsql:
         condition: service_healthy
       redis:
         condition: service_healthy
     security_opt:
       - no-new-privileges:true
 
-  mariadb:
+  pgsql:
     restart: unless-stopped
-    image: 'mariadb:13'
+    # Official postgres image plus an automatic pg_upgrade of the data directory on major bumps
+    image: 'pgautoupgrade/pgautoupgrade:18-alpine'
     environment:
-      MARIADB_AUTO_UPGRADE: 'yes'
-      MARIADB_ROOT_PASSWORD: '${DB_ROOT_PASSWORD:-}'
-      MARIADB_DATABASE: '${DB_DATABASE}'
-      MARIADB_USER: '${DB_USERNAME}'
-      MARIADB_PASSWORD: '${DB_PASSWORD:?DB_PASSWORD required}'
+      POSTGRES_DB: '${DB_DATABASE}'
+      POSTGRES_USER: '${DB_USERNAME}'
+      POSTGRES_PASSWORD: '${DB_PASSWORD:?DB_PASSWORD required}'
     volumes:
-      - 'mariadb:/var/lib/mysql'
+      # Since 18 PGDATA is /var/lib/postgresql/<major>/docker: mount the parent, as the image declares
+      - 'pgsql:/var/lib/postgresql'
     healthcheck:
-      test: [ CMD, healthcheck.sh, '--connect', '--innodb_initialized' ]
+      test: [CMD, pg_isready, -U, '${DB_USERNAME}', -d, '${DB_DATABASE}']
       retries: 3
       timeout: 5s
     logging:
@@ -117,7 +114,7 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER, KILL]
 
   redis:
     restart: unless-stopped
@@ -140,7 +137,5 @@ services:
     cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
 
 volumes:
-  caddy_config:
-  caddy_data:
-  mariadb:
+  pgsql:
   redis:

@@ -36,7 +36,7 @@ function deactivate  -d "Exit virtual environment and return to normal shell env
     end
 
     # Unset sail aliases in one command
-    functions -e sail artisan php composer node npm bun mariadb shell root-shell tinker share open
+    functions -e sail artisan php composer node npm bun psql shell root-shell tinker share open
 end
 
 # Unset irrelevant variables.
@@ -46,17 +46,21 @@ set -gx VIRTUAL_ENV "$PWD"
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/bin" $PATH
+
+# Shared local CA of the templates: created here, as the user, or Docker creates it as root
+mkdir -p ~/.caddy/ca
+
 set -gx VIRTUAL_ENV_PROMPT "(sail) "
 
 # Set sail aliases
-alias sail="./vendor/bin/sail"
+alias sail="docker compose"
 alias artisan="./vendor/bin/sail artisan"
 alias php="./vendor/bin/sail php"
 alias composer="./vendor/bin/sail composer"
 alias node="./vendor/bin/sail node"
 alias npm="./vendor/bin/sail npm"
 alias bun="./vendor/bin/sail bun"
-alias mariadb="./vendor/bin/sail mariadb"
+alias psql="./vendor/bin/sail psql"
 alias shell="./vendor/bin/sail shell"
 alias root-shell="./vendor/bin/sail root-shell"
 alias tinker="./vendor/bin/sail tinker"
@@ -75,7 +79,7 @@ if test -z "$VIRTUAL_ENV_DISABLE_PROMPT"
         set -l old_status $status
 
         # Output the venv prompt; color taken from the blue of the Python logo.
-        printf "%s(%s)%s " (set_color 4B8BBE) __VENV_PROMPT__ (set_color normal)
+        printf "%s(%s)%s " (set_color 4B8BBE) sail (set_color normal)
 
         # Restore the return status of the previous command.
         echo "exit $old_status" | .
