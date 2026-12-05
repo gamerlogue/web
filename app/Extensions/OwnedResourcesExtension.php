@@ -321,7 +321,9 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
             ->where(static fn (Builder $query) => $query
                 ->where('subject_class', '<>', (new GameList)->getMorphClass())
                 ->orWhere('user_id', $viewer->id)
-                ->orWhereIn('subject_id', GameList::where('visibility', Visibility::Public)->select('id')))
+                // subject_id is a string column and Postgres has no varchar = bigint operator. CHAR(20) fits
+                // any bigint on every driver; Postgres compares bpchar ignoring the padding.
+                ->orWhereIn('subject_id', GameList::where('visibility', Visibility::Public)->selectRaw('CAST(id AS CHAR(20))')))
             // "A followed B" names B too, who may have blocked the caller.
             ->where(static fn (Builder $query) => $query
                 ->where('subject_class', '<>', User::class)
