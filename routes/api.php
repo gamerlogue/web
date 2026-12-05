@@ -11,6 +11,7 @@ use App\Http\Controllers\ReadAllNotificationsController;
 use App\Http\Controllers\ReorderListController;
 use App\Http\Controllers\ReviewScoresController;
 use App\Http\Controllers\SanctumTokenController;
+use App\Http\Controllers\TimeToBeatController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/sanctum/token/exchange', [SanctumTokenController::class, 'exchange'])
@@ -39,6 +40,11 @@ Route::middleware('throttle:igdb')
 Route::get('/games/{igdbId}/review_scores', ReviewScoresController::class)
     ->where('igdbId', '[1-9][0-9]*')
     ->middleware('throttle:60,1,review-scores:');
+
+// Public and throttled like review_scores: every miss costs two requests to HowLongToBeat.
+Route::get('/games/{igdbId}/time_to_beat', TimeToBeatController::class)
+    ->where('igdbId', '[1-9][0-9]*')
+    ->middleware('throttle:60,1,time-to-beat:');
 
 Route::get('/broadcasting', BroadcastingKeyController::class)->middleware('throttle:60,1,broadcasting:');
 
