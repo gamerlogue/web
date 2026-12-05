@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BroadcastingKeyController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\IgdbProxyController;
 use App\Http\Controllers\ProfileStatsController;
@@ -38,6 +39,8 @@ Route::middleware('throttle:igdb')
 Route::get('/games/{igdbId}/review_scores', ReviewScoresController::class)
     ->where('igdbId', '[1-9][0-9]*')
     ->middleware('throttle:60,1,review-scores:');
+
+Route::get('/broadcasting', BroadcastingKeyController::class)->middleware('throttle:60,1,broadcasting:');
 
 Route::get('/users/{user}/stats', ProfileStatsController::class)->middleware('auth:sanctum');
 
