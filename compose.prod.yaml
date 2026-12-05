@@ -23,6 +23,12 @@ services:
       file: compose.common.yaml
       service: horizon
 
+  reverb:
+    extends:
+      file: compose.common.yaml
+      service: reverb
+    env_file: [.env]
+
   pgsql:
     extends:
       file: compose.common.yaml

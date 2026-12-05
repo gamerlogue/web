@@ -75,6 +75,15 @@ services:
     volumes:
       - '.:/var/www/html'
 
+  reverb:
+    extends:
+      file: compose.common.yaml
+      service: reverb
+    build:
+      target: dev
+    volumes:
+      - '.:/var/www/html'
+
   pgsql:
     extends:
       file: compose.common.yaml
