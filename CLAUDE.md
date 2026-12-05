@@ -308,3 +308,19 @@ sliding, family capped at 180 days — the forced re-authentication interval.
   in static or singleton state (Octane).
 - There is no `.env.testing`: `--env=testing` falls back to the development database. Check
   migrations with `vendor/bin/sail exec -e DB_CONNECTION=sqlite -e DB_DATABASE=database/testing.sqlite laravel php artisan …`.
+
+### Event streaming (Reverb + IGDB webhooks)
+
+`CONTRACTS.md` → "Event streaming" is the client contract. IGDB's `events` update webhook is
+handled by the `mariusgelez/igdb-laravel` route; `BroadcastIgdbEventGames` turns its `EventUpdated`
+into `IgdbEventGamesUpdated` on the public channel `events.{id}`.
+
+- The package compares `X-Secret` with `===`: with `IGDB_WEBHOOK_SECRET` unset an unsigned request
+  passes, so the listener broadcasts nothing without a secret. Keep that guard.
+- The broadcast carries the full id list, not a "refetch" ping: the proxy's `events` cache is keyed
+  on the client's query and cannot be invalidated from the webhook.
+- Reverb runs as its own `reverb` service of the stack (production is a single-node Docker Swarm
+  managed through Portainer); Caddy proxies only `/app/*` to `REVERB_UPSTREAM` (default
+  `reverb:8080`).
+- The scheduler re-registers the webhook daily in production: IGDB deactivates it after five failed
+  deliveries.

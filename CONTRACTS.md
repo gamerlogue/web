@@ -798,6 +798,32 @@ until the matching `*-Reset`. Cached scores are served either way; the rest is `
 
 ---
 
+## Event streaming (WebSocket)
+
+Live changes to an IGDB event's game list, pushed while the event runs. **Pusher protocol 7**
+served by Laravel Reverb, **no authentication**: public channels only, same data as the `events`
+IGDB proxy endpoint.
+
+- Connect: `wss://<API host>/app/<REVERB_APP_KEY>?protocol=7&client=<name>&version=<v>`. The server
+  answers `pusher:connection_established`; answer its `pusher:ping` with `pusher:pong`, or send
+  your own ping within the activity timeout (30 s).
+- Subscribe: `{"event": "pusher:subscribe", "data": {"channel": "events.<igdbEventId>"}}`.
+- Message: event name `games.updated`, `data` (a JSON-encoded **string**, as Pusher does):
+
+```json
+{"event_id": 42, "games": [1942, 7346]}
+```
+
+`games` is the event's **whole** game list after the change, IGDB game ids, not a diff: replace
+the list, then fetch the games that are new to you. Send it straight to `games`, not through
+`events`: the proxy serves `events` from a cache that may still hold the old list for a few seconds.
+
+Only updates are pushed. Nothing is sent on subscribe: read the current list through the proxy
+first, then rely on the channel. A dropped connection can miss a message: re-read the list after
+reconnecting.
+
+---
+
 ## Choices left to the server
 
 | Topic | Choice |
