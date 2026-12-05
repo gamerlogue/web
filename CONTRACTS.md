@@ -798,6 +798,35 @@ until the matching `*-Reset`. Cached scores are served either way; the rest is `
 
 ---
 
+## Site times to beat: `GET /games/{igdbId}/time_to_beat`
+
+**Plain JSON**, **no authentication**, same rate limit and same `404` as `review_scores`.
+
+The game's average completion times on HowLongToBeat, looked up by the server from the IGDB game's
+name and first release year with `review_scores`' matching rules (fetched server-side, never taken
+from the client). No match, or a failing HLTB, is `null`; inside it, a time HLTB has no submissions
+for is `null`. Times are **seconds**.
+
+| Field | Content |
+|---|---|
+| `howlongtobeat.main` | Main Story (`comp_main`) |
+| `howlongtobeat.main_extra` | Main + Extras (`comp_plus`) |
+| `howlongtobeat.completionist` | Completionist (`comp_100`) |
+
+Source: HowLongToBeat has no public API; the server calls the site's own search as its Next.js
+bundle does (read 2026-12-05): `GET /api/search/site/init?t=<ms>` → `{token}`, then
+`POST /api/search/site` with header `x-auth-token: <token>` and the page's default search body →
+`data[]` with `game_name`, `release_world` (year, `0` = none) and the `comp_*` averages in seconds
+(`0` = none: `null`). Unofficial and unwelcome to HLTB: any deploy of theirs can break it, and
+then `howlongtobeat` is `null`. Not yet verified live from the server. Cache as Metacritic's: a
+match for 24 hours, a miss for 6; timeouts, 5xx and 429 not cached.
+
+```json
+{"howlongtobeat": {"main": 81000, "main_extra": 140400, "completionist": 343800}}
+```
+
+---
+
 ## Event streaming (WebSocket)
 
 Live changes to an IGDB event's game list, pushed while the event runs. **Pusher protocol 7**
