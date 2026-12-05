@@ -37,6 +37,23 @@ test('a webhook with the wrong secret broadcasts nothing', function () {
     Event::assertNotDispatched(IgdbEventGamesUpdated::class);
 });
 
+test('the broadcasting endpoint hands out the public Reverb key only', function () {
+    config()->set('broadcasting.default', 'reverb');
+    config()->set('reverb.apps.apps.0', ['key' => 'public-key', 'secret' => 'app-secret', 'app_id' => '123']);
+
+    $this->getJson('/api/broadcasting')->assertOk()->assertExactJson(['key' => 'public-key']);
+});
+
+test('the broadcasting endpoint is 404 without Reverb', function (string $connection, ?string $key) {
+    config()->set('broadcasting.default', $connection);
+    config()->set('reverb.apps.apps.0.key', $key);
+
+    $this->getJson('/api/broadcasting')->assertNotFound();
+})->with([
+    'another connection' => ['log', 'public-key'],
+    'no key' => ['reverb', null],
+]);
+
 test('nothing is broadcast while the webhook secret is unset', function () {
     config()->set('igdb.webhook_secret');
 
