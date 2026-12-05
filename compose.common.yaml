@@ -91,6 +91,28 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # WebSocket server; the site's Caddy proxies /app/* here (deployment/site.caddyfile).
+  reverb:
+    restart: unless-stopped
+    build:
+      context: .
+      target: prod
+    command: [php, /var/www/html/artisan, 'reverb:start']
+    stop_signal: SIGTERM
+    healthcheck:
+      test: [CMD, healthcheck-reverb]
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: 3
+    depends_on:
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
   pgsql:
     restart: unless-stopped
     # Official postgres image plus an automatic pg_upgrade of the data directory on major bumps
