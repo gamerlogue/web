@@ -26,7 +26,7 @@ return new class extends Migration
             $table->date('end_date')->nullable();
             $table->integer('played_time')->nullable();
             $table->decimal('rating')->nullable();
-            $table->json('rating_details')->default('{}');
+            $table->jsonb('rating_details')->default('{}');
             $table->longText('review')->nullable();
             $table->timestamps();
 
