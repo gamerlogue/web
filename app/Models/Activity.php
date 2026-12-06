@@ -16,7 +16,9 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
@@ -87,20 +89,26 @@ class Activity extends Model
 
     /**
      * Counts one more entry into the library_imported activity of the current import batch.
+     *
+     * A client imports with concurrent requests, each saving its entry in a transaction: the count
+     * waits for the commit and is serialized per batch, or two requests read the same count (a lost
+     * update, error 1020 under MariaDB's snapshot isolation) or both create the activity.
      */
     public static function recordImported(string $userId): void
     {
         $batch = Context::get(self::IMPORT_CONTEXT);
-        $activity = self::where('user_id', $userId)->where('verb', 'library_imported')->where('payload->batch', $batch)->first();
-        if ($activity === null) {
-            self::create(['user_id' => $userId, 'verb' => 'library_imported', 'subject_class' => User::class, 'subject_id' => $userId, 'payload' => ['batch' => $batch, 'count' => 1]]);
+        DB::afterCommit(static fn () => Cache::lock("library_import:{$userId}:{$batch}", 10)->block(10, static function () use ($userId, $batch): void {
+            $activity = self::where('user_id', $userId)->where('verb', 'library_imported')->where('payload->batch', $batch)->first();
+            if ($activity === null) {
+                self::create(['user_id' => $userId, 'verb' => 'library_imported', 'subject_class' => User::class, 'subject_id' => $userId, 'payload' => ['batch' => $batch, 'count' => 1]]);
 
-            return;
-        }
+                return;
+            }
 
-        $payload = $activity->payload;
-        $payload['count']++;
-        $activity->update(['payload' => $payload]);
+            $payload = $activity->payload;
+            $payload['count']++;
+            $activity->update(['payload' => $payload]);
+        }));
     }
 
     /**
