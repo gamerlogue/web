@@ -48,13 +48,18 @@ class Follow extends Followable
     protected $fillable = ['followable_id'];
 
     /**
-     * Only users are followed, and nobody approves a follow. The package's own saving hook sets
-     * user_id to the caller.
+     * Only users are followed. Set from the start, not on creating: API Platform resolves the
+     * followable relation before saving, and a morphTo without a type queries this very table on
+     * an empty column.
+     */
+    protected $attributes = ['followable_type' => User::class];
+
+    /**
+     * Nobody approves a follow. The package's own saving hook sets user_id to the caller.
      */
     protected static function booted(): void
     {
         static::creating(static function (self $follow): void {
-            $follow->followable_type = (new User)->getMorphClass();
             $follow->accepted_at = now()->toDateTimeString();
         });
     }

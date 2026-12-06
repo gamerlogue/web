@@ -63,6 +63,20 @@ test('a user follows and unfollows another', function () {
     expect($me->isFollowing($other))->toBeFalse();
 });
 
+test('following resolves the followed user, not a column-less morph', function () {
+    $me = User::factory()->create();
+    $other = User::factory()->create();
+
+    // sqlite reads "" as a string literal, so the query MariaDB rejects only shows in the log.
+    $queries = [];
+    DB::listen(static function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+    followRequest($me, $other->id)->assertCreated();
+
+    expect(array_filter($queries, static fn (string $sql): bool => str_contains($sql, 'where "" =')))->toBeEmpty();
+});
+
 test('some follows are refused', function () {
     $me = User::factory()->create();
     $private = User::factory()->create(['visibility' => Visibility::Private]);
