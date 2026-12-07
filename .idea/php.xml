@@ -314,6 +314,7 @@
       <path value="$PROJECT_DIR$/vendor/blade-ui-kit/blade-icons" />
       <path value="$PROJECT_DIR$/vendor/richarddobron/blade-google-material-symbols-500" />
       <path value="$PROJECT_DIR$/vendor/outhebox/blade-flags" />
+      <path value="$PROJECT_DIR$/vendor/orchestra/sidekick" />
     </include_path>
   </component>
   <component name="PhpInterpreters">
