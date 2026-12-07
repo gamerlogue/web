@@ -1,6 +1,6 @@
 {
     "(and :count more error)": "(e :count altro errore)",
-    "(and :count more errors)": "(e :count altro errore)|(e :count altri errori)|(e :count altri errori)",
+    "(and :count more errors)": "(e :count altri errori)",
     "A decryption key is required.": "Una chiave di decrittazione è richiesta.",
     "All rights reserved.": "Tutti i diritti riservati",
     "Encrypted environment file already exists.": "Il file di ambiente criptato esiste già.",

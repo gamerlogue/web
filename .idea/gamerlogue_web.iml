@@ -259,6 +259,7 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/blade-ui-kit/blade-icons" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/outhebox/blade-flags" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/richarddobron/blade-google-material-symbols-500" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/orchestra/sidekick" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
