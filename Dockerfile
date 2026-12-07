@@ -182,8 +182,13 @@ ARG GROUP_ID=82
 
 ENV AUTORUN_ENABLED=on \
     CADDY_ACCESS_LOG_OUTPUT=stdout \
+    PHP_DISPLAY_ERRORS=0 \
+    PHP_DISPLAY_STARTUP_ERRORS=0 \
+    PHP_MEMORY_LIMIT=256M \
     PHP_OPCACHE_JIT=tracing \
-    PHP_OPCACHE_JIT_BUFFER_SIZE=64M
+    PHP_OPCACHE_JIT_BUFFER_SIZE=64M \
+    PHP_POST_MAX_SIZE=12M \
+    PHP_UPLOAD_MAX_FILE_SIZE=10M
 
 RUN mkdir -p /tmp/composer-cache /tmp/php-build \
     && chown -R ${USER} /tmp/composer-cache /tmp/php-build

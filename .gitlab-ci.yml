@@ -13,6 +13,18 @@ quality:
   script:
     - vendor/bin/pint --test
 
+phpstan:
+  extends: .composer
+  stage: quality
+  script:
+    - vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+composer-audit:
+  extends: .composer
+  stage: quality
+  script:
+    - composer audit --no-interaction --locked
+
 # Shared bun setup: the install cache is keyed on bun.lock so each job's install is mostly linking.
 .bun:
   stage: quality
@@ -37,6 +49,16 @@ eslint:
   extends: .bun
   script:
     - bunx --bun eslint .
+
+typecheck:
+  extends: .bun
+  script:
+    - bunx --bun tsc --noEmit
+
+bun-audit:
+  extends: .bun
+  script:
+    - bun audit --prod
 
 test:
   extends: .composer
