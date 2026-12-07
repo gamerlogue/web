@@ -68,7 +68,7 @@ test('caches successful post responses', function () {
 
     Http::assertSentCount(1);
     Http::assertSent(static fn (Request $request): bool => $request->body() === $query);
-    $this->assertTrue(Cache::has(config('igdb.cache_prefix', 'igdb_cache') . '.' . md5('games' . $query)));
+    $this->assertTrue(Cache::has(config('igdb.cache_prefix', 'igdb_cache') . '.' . md5("games\0" . $query)));
 });
 
 test('serves stale event data while refreshing it', function () {

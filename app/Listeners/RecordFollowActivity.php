@@ -16,17 +16,21 @@ class RecordFollowActivity
 {
     public function handle(Followed|Unfollowed $event): void
     {
+        if ($event instanceof Unfollowed) {
+            Activity::where('user_id', $event->user_id)
+                ->where('verb', 'followed')
+                ->where('subject_class', User::class)
+                ->where('subject_id', (string) $event->followable_id)
+                ->delete();
+
+            return;
+        }
+
         $followed = User::find($event->followable_id);
         if ($followed === null) {
             return;
         }
 
-        if ($event instanceof Followed) {
-            Activity::record((string) $event->user_id, 'followed', $followed, ['nickname' => $followed->nickname]);
-
-            return;
-        }
-
-        Activity::where('user_id', $event->user_id)->where('verb', 'followed')->whereMorphedTo('subject', $followed)->delete();
+        Activity::record((string) $event->user_id, 'followed', $followed, ['nickname' => $followed->nickname]);
     }
 }

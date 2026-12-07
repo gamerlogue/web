@@ -46,7 +46,8 @@ class ProfileStatsController
         $query = LibraryEntry::where('user_id', $userId);
         if ($year !== null) {
             // An entry belongs to the year it ended, else the one it started, else the one it was added.
-            $query->whereRaw('COALESCE(end_date, start_date, created_at) BETWEEN ? AND ?', ["$year-01-01", "$year-12-31 23:59:59"]);
+            $nextYear = $year + 1;
+            $query->whereRaw('COALESCE(end_date, start_date, created_at) >= ? AND COALESCE(end_date, start_date, created_at) < ?', ["$year-01-01", "$nextYear-01-01"]);
         }
 
         $stats = [

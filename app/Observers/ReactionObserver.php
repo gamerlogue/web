@@ -21,6 +21,9 @@ class ReactionObserver
     public function created(Reaction $reaction): void
     {
         $target = $reaction->reactable;
+        if ($target === null) {
+            return;
+        }
         [$type, $recipientId, $extra] = match (true) {
             $target instanceof LibraryEntry => ['review_liked', $target->user_id, ['game_id' => $target->game_id]],
             $target instanceof GameList => ['list_liked', $target->user_id, ['list_name' => $target->name]],
@@ -28,6 +31,22 @@ class ReactionObserver
         };
 
         SocialNotification::send(User::findOrFail($recipientId), $type, User::findOrFail($reaction->user_id), $target, ['reaction_id' => $reaction->id, ...$extra]);
+    }
+
+    public function updated(Reaction $reaction): void
+    {
+        if (! $reaction->wasChanged('type')) {
+            return;
+        }
+
+        Notification::where('type', 'comment_reacted')
+            ->where('data->reaction_id', $reaction->id)
+            ->get()
+            ->each(static function (Notification $notification) use ($reaction): void {
+                $data = $notification->data;
+                $data['reaction'] = $reaction->type;
+                $notification->update(['data' => $data]);
+            });
     }
 
     public function deleted(Reaction $reaction): void

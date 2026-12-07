@@ -150,10 +150,18 @@ class User extends Authenticatable implements MustVerifyEmail, PortableContract
             get: fn () => collect([$this->first_name, $this->last_name])
                 ->filter()
                 ->implode(' '),
-            set: static fn ($value) => [
-                'first_name' => explode(' ', $value, 2)[0],
-                'last_name' => explode(' ', $value, 2)[1] ?? null,
-            ]
+            set: static function (?string $value): array {
+                if ($value === null || trim($value) === '') {
+                    return ['first_name' => null, 'last_name' => null];
+                }
+
+                $parts = explode(' ', trim($value), 2);
+
+                return [
+                    'first_name' => $parts[0],
+                    'last_name' => $parts[1] ?? null,
+                ];
+            },
         );
     }
 
@@ -325,7 +333,7 @@ class User extends Authenticatable implements MustVerifyEmail, PortableContract
         // The nickname is the user's to edit: the provider only seeds it, and only while it is free.
         $nickname = $user_info->attrs()->get('nickname');
         if ($this->nickname === null && is_string($nickname)
-            && ! self::where('nickname_key', mb_strtolower($nickname))->exists()) {
+            && ! self::withTrashed()->where('nickname_key', mb_strtolower($nickname))->exists()) {
             $this->nickname = $nickname;
         }
         $this->picture = $user_info->picture;

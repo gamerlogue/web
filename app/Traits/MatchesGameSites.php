@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Exceptions\QuotaExhaustedException;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Looks an IGDB game up on a third-party site by name and first release year, and caches the
@@ -24,6 +26,8 @@ trait MatchesGameSites
     private const int HIT_TTL = 86_400;
 
     private const int MISS_TTL = 21_600;
+
+    private const int MAX_RETRY_AFTER = 3_600;
 
     /**
      * A match is kept for a day, a miss for $missTtl. A timeout, a 5xx, a 429 or a spent quota is
@@ -56,7 +60,10 @@ trait MatchesGameSites
                 || $exception->response->serverError()
                 || $exception->response->tooManyRequests();
             if ($exception instanceof RequestException && $exception->response->tooManyRequests() && $exception->response->hasHeader('Retry-After')) {
-                Cache::put($throttledKey, true, (int) $exception->response->header('Retry-After'));
+                $retryAfter = self::parseRetryAfter($exception->response->header('Retry-After'));
+                if ($retryAfter !== null) {
+                    Cache::put($throttledKey, true, $retryAfter);
+                }
             }
             if (! $transient) {
                 Cache::put($key, ['scores' => null], $missTtl);
@@ -92,5 +99,30 @@ trait MatchesGameSites
         $normalized = $normalize($title);
 
         return $normalized !== '' && $normalized === $normalize($name);
+    }
+
+    /**
+     * Parses a Retry-After header (delta-seconds or HTTP-date), clamped to [1, MAX_RETRY_AFTER].
+     */
+    private static function parseRetryAfter(string $header): ?int
+    {
+        $trimmed = trim($header);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (ctype_digit($trimmed)) {
+            $seconds = (int) $trimmed;
+
+            return $seconds > 0 ? min($seconds, self::MAX_RETRY_AFTER) : null;
+        }
+
+        try {
+            $seconds = (int) ceil(now()->diffInSeconds(CarbonImmutable::parse($trimmed), false));
+
+            return $seconds > 0 ? min($seconds, self::MAX_RETRY_AFTER) : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 }

@@ -31,7 +31,7 @@ class IgdbProxyController
 
         $cacheLifetime = $path === 'events' ? $eventFresh : (int) config('igdb.cache_lifetime');
 
-        $cacheKey = config('igdb.cache_prefix', 'igdb_cache') . '.' . md5($path . $query);
+        $cacheKey = config('igdb.cache_prefix', 'igdb_cache') . '.' . md5($path . "\0" . $query);
 
         try {
             $cachedResponse = match (true) {
