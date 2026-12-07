@@ -426,7 +426,7 @@ private profiles too; filtered when read.
 | `GET /activities` | The caller's own |
 | `GET /activities?filter[user]=<uuid>` | That user's. `403 profile_private` / `403 user_blocked` |
 | `GET /activities?filter[feed]=true` | Those of the users the caller follows, leaving out private profiles and users in a block with the caller |
-| `GET /activities/{id}` | One activity |
+| `GET /activities/{id}` | One activity, subject to the author's profile visibility (`403 profile_private` / `403 user_blocked`) and subject rules (`404` for someone else's private list or a blocked followed user) |
 
 Always newest first. `sort=-created_at` may be sent explicitly; any other sort is ignored, as on
 every resource. Standard
@@ -885,7 +885,6 @@ reconnecting.
 
 ## Not implemented or deferred
 
-- Push notifications (out of scope by request).
 - A moderation interface: reports are only stored.
 - Statistics by genre or developer: computed by the client from IGDB, as requested.
 - Removing a game from a list does not shrink the `game_ids` of an earlier `list_item_added`.
@@ -893,8 +892,6 @@ reconnecting.
   not across every public list.
 - Bulk library changes made outside the API (not through models) refresh the statistics within a
   day.
-- The web route of `soved/laravel-gdpr` (`POST /gdpr/download`) predates this work and is unused
-  by the client; `GET /account/export` is the export.
 
 ## Differences from the existing contract
 
