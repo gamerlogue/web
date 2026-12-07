@@ -85,13 +85,15 @@ return new class extends Migration
         }
 
         // Altri driver (MySQL/Postgres): percorso originale con PK UUID e default DB-side
-        Schema::table('users', static function (Blueprint $table) {
+        $uuidExpression = $driver === 'pgsql' ? 'uuidv7()' : 'UUID_V7()';
+
+        Schema::table('users', static function (Blueprint $table) use ($uuidExpression) {
             $table->dropColumn('id');
             $table->uuid('id')
                 ->primary()
                 ->index()
                 ->unique()
-                ->default(new Expression('UUID_V7()'))
+                ->default(new Expression($uuidExpression))
                 ->first();
         });
 

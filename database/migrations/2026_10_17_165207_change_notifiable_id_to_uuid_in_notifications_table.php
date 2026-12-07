@@ -23,6 +23,12 @@ return new class extends Migration
             $table->char('notifiable_id', 36)->change();
         });
 
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE "notifications" ALTER COLUMN "notifiable_id" TYPE uuid USING trim(notifiable_id)::uuid');
+
+            return;
+        }
+
         Schema::table('notifications', static function (Blueprint $table): void {
             $table->uuid('notifiable_id')->change();
         });
@@ -37,6 +43,12 @@ return new class extends Migration
         Schema::table('notifications', static function (Blueprint $table): void {
             $table->char('notifiable_id', 36)->change();
         });
+
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE "notifications" ALTER COLUMN "notifiable_id" TYPE bigint USING 0');
+
+            return;
+        }
 
         Schema::table('notifications', static function (Blueprint $table): void {
             $table->unsignedBigInteger('notifiable_id')->change();

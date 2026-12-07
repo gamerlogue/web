@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -20,21 +21,33 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $this->convert(fn (Blueprint $table) => $table->uuid('tokenable_id')->change());
+        $this->convert(
+            fn (Blueprint $table) => $table->uuid('tokenable_id')->change(),
+            'uuid USING trim(tokenable_id)::uuid',
+        );
     }
 
     public function down(): void
     {
-        $this->convert(fn (Blueprint $table) => $table->unsignedBigInteger('tokenable_id')->change());
+        $this->convert(
+            fn (Blueprint $table) => $table->unsignedBigInteger('tokenable_id')->change(),
+            'bigint USING 0',
+        );
     }
 
-    private function convert(Closure $target): void
+    private function convert(Closure $target, string $pgsqlUsingType): void
     {
         $table = config('sanctum-refresh-token.table', 'refresh_tokens');
 
         Schema::table($table, static function (Blueprint $blueprint): void {
             $blueprint->char('tokenable_id', 36)->change();
         });
+
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE \"{$table}\" ALTER COLUMN \"tokenable_id\" TYPE {$pgsqlUsingType}");
+
+            return;
+        }
 
         Schema::table($table, $target);
     }
