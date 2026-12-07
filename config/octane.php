@@ -192,8 +192,6 @@ return [
         'resources/**/*.php',
         'lang/**/*.php',
         'routes/**/*.php',
-        'composer.lock',
-        '.env',
     ],
 
     /*

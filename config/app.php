@@ -56,6 +56,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'web_app_url' => env('WEB_APP_URL', 'https://app.gamerlogue.maicol07.it'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

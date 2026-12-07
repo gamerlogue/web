@@ -141,7 +141,7 @@ return [
         ],
 
         'deprecations' => [
-            'driver' => 'stack',
+            'driver' => 'single',
             'path' => storage_path('logs/php-deprecation-warnings.log'),
         ],
     ],
