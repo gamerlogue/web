@@ -5,6 +5,15 @@
 # app publishes over the internal network, so the /apps/* HTTP API stays off the public site.
 reverse_proxy /app/* {$REVERB_UPSTREAM:reverb:8080}
 
+# Baseline security headers; `?` sets a default without overriding stricter per-route headers
+# (e.g. Referrer-Policy: no-referrer and X-Frame-Options: DENY on native auth endpoints).
+header {
+    X-Content-Type-Options "nosniff"
+    ?X-Frame-Options "SAMEORIGIN"
+    ?Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+}
+
 # Access log: discarded unless CADDY_ACCESS_LOG_OUTPUT is set (the prod stage sets stdout).
 log access {
     format json

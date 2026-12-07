@@ -18,6 +18,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      redis-cache:
+        condition: service_healthy
     logging:
       driver: json-file
       options:
@@ -32,28 +34,11 @@ services:
       context: .
       target: prod
     command: [php, /var/www/html/artisan, 'schedule:work']
+    environment:
+      AUTORUN_ENABLED: false
     stop_signal: SIGTERM
     healthcheck:
       test: [CMD, healthcheck-schedule]
-      start_period: 10s
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: 3
-    security_opt:
-      - no-new-privileges:true
-
-  queue:
-    restart: unless-stopped
-    build:
-      context: .
-      target: prod
-    command: [php, /var/www/html/artisan, 'queue:work', --tries=3]
-    stop_signal: SIGTERM
-    healthcheck:
-      # This is our native healthcheck script for the queue
-      test: [CMD, healthcheck-queue]
       start_period: 10s
     logging:
       driver: json-file
@@ -74,7 +59,10 @@ services:
       context: .
       target: prod
     command: [php, /var/www/html/artisan, horizon]
+    environment:
+      AUTORUN_ENABLED: false
     stop_signal: SIGTERM
+    stop_grace_period: 70s
     healthcheck:
       test: [CMD, healthcheck-horizon]
       start_period: 10s
@@ -98,6 +86,8 @@ services:
       context: .
       target: prod
     command: [php, /var/www/html/artisan, 'reverb:start']
+    environment:
+      AUTORUN_ENABLED: false
     stop_signal: SIGTERM
     healthcheck:
       test: [CMD, healthcheck-reverb]
@@ -138,12 +128,32 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER, KILL]
 
+  # Queues, Horizon, locks, and Reverb pub/sub: never evict keys under memory pressure.
   redis:
     restart: unless-stopped
-    image: 'redis:alpine'
-    command: [redis-server, --maxmemory, '${REDIS_MAXMEMORY:-384mb}', --maxmemory-policy, allkeys-lru]
+    image: 'redis:8-alpine'
+    command: [redis-server, --maxmemory, '${REDIS_MAXMEMORY:-384mb}', --maxmemory-policy, noeviction]
     volumes:
       - 'redis:/data'
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      retries: 3
+      timeout: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
+
+  # Ephemeral application cache: LRU eviction, no disk snapshots.
+  redis-cache:
+    restart: unless-stopped
+    image: 'redis:8-alpine'
+    command: [redis-server, --maxmemory, '${REDIS_CACHE_MAXMEMORY:-256mb}', --maxmemory-policy, allkeys-lru, --save, '']
     healthcheck:
       test: [CMD, redis-cli, ping]
       retries: 3

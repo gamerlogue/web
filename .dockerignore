@@ -508,3 +508,17 @@ storage/framework/views/**/*
 
 # Dev-only masume profiles: the image writes its own on Kubernetes
 .masume.toml
+
+# Build-irrelevant repository files (excluded from production images)
+tests/
+*.md
+.gitlab-ci.yml
+.pre-commit-config.yaml
+.stylelintrc.json
+commit-check.toml
+compose*.yaml
+eslint.config.ts
+phpstan.neon
+phpunit.xml
+renovate.json
+skills/

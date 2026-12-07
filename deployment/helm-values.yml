@@ -3,6 +3,8 @@
 deployment:
   # The site's files volume (an NFS PVC).
   mountPath: /var/www/html/storage/app
+  # Matches Horizon/Octane shutdown window so in-flight requests and jobs finish cleanly.
+  terminationGracePeriodSeconds: 70
   # Liveness: Caddy accepts connections. Readiness: /healthcheck, answered by Caddy (the base image's
   # Caddyfile), not PHP: a database outage must not take every pod out of the Service.
   livenessProbe:
