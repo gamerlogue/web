@@ -67,7 +67,6 @@
       <path value="$PROJECT_DIR$/vendor/laravel/sanctum" />
       <path value="$PROJECT_DIR$/vendor/laravel/serializable-closure" />
       <path value="$PROJECT_DIR$/vendor/laravel/octane" />
-      <path value="$PROJECT_DIR$/vendor/laravel/wayfinder" />
       <path value="$PROJECT_DIR$/vendor/laravel/telescope" />
       <path value="$PROJECT_DIR$/vendor/laravel/tinker" />
       <path value="$PROJECT_DIR$/vendor/soved/laravel-gdpr" />
@@ -138,10 +137,8 @@
       <path value="$PROJECT_DIR$/vendor/livewire/livewire" />
       <path value="$PROJECT_DIR$/vendor/fruitcake/php-cors" />
       <path value="$PROJECT_DIR$/vendor/carbonphp/carbon-doctrine-types" />
-      <path value="$PROJECT_DIR$/vendor/archtechx/enums" />
       <path value="$PROJECT_DIR$/vendor/opcodesio/mail-parser" />
       <path value="$PROJECT_DIR$/vendor/opcodesio/log-viewer" />
-      <path value="$PROJECT_DIR$/vendor/inertiajs/inertia-laravel" />
       <path value="$PROJECT_DIR$/vendor/doctrine/inflector" />
       <path value="$PROJECT_DIR$/vendor/guzzlehttp/guzzle" />
       <path value="$PROJECT_DIR$/vendor/web-token/jwt-library" />
@@ -149,13 +146,10 @@
       <path value="$PROJECT_DIR$/vendor/guzzlehttp/uri-template" />
       <path value="$PROJECT_DIR$/vendor/guzzlehttp/psr7" />
       <path value="$PROJECT_DIR$/vendor/guzzlehttp/promises" />
-      <path value="$PROJECT_DIR$/vendor/dragon-code/support" />
-      <path value="$PROJECT_DIR$/vendor/dragon-code/contracts" />
       <path value="$PROJECT_DIR$/vendor/willdurand/negotiation" />
       <path value="$PROJECT_DIR$/vendor/nunomaduro/termwind" />
       <path value="$PROJECT_DIR$/vendor/spomky-labs/pki-framework" />
       <path value="$PROJECT_DIR$/vendor/marcreichel/igdb-laravel" />
-      <path value="$PROJECT_DIR$/vendor/emargareten/inertia-modal" />
       <path value="$PROJECT_DIR$/vendor/ralouphie/getallheaders" />
       <path value="$PROJECT_DIR$/vendor/phpoption/phpoption" />
       <path value="$PROJECT_DIR$/vendor/tijsverkoyen/css-to-inline-styles" />
@@ -178,10 +172,7 @@
       <path value="$PROJECT_DIR$/vendor/api-platform/jsonld" />
       <path value="$PROJECT_DIR$/vendor/api-platform/state" />
       <path value="$PROJECT_DIR$/vendor/api-platform/laravel" />
-      <path value="$PROJECT_DIR$/vendor/laravel-lang/native-locale-names" />
       <path value="$PROJECT_DIR$/vendor/laravel-lang/config" />
-      <path value="$PROJECT_DIR$/vendor/laravel-lang/native-currency-names" />
-      <path value="$PROJECT_DIR$/vendor/laravel-lang/native-country-names" />
       <path value="$PROJECT_DIR$/vendor/_laravel_idea" />
       <path value="$PROJECT_DIR$/vendor/phpunit/php-file-iterator" />
       <path value="$PROJECT_DIR$/vendor/brianium/paratest" />
@@ -250,7 +241,6 @@
       <path value="$PROJECT_DIR$/vendor/mariusgelez/igdb-laravel" />
       <path value="$PROJECT_DIR$/vendor/laravel/agent-detector" />
       <path value="$PROJECT_DIR$/vendor/laravel/pao" />
-      <path value="$PROJECT_DIR$/vendor/fumeapp/modeltyper" />
       <path value="$PROJECT_DIR$/vendor/spatie/error-solutions" />
       <path value="$PROJECT_DIR$/vendor/spatie/laravel-error-solutions" />
       <path value="$PROJECT_DIR$/vendor/spatie/backtrace" />
@@ -303,6 +293,27 @@
       <path value="$PROJECT_DIR$/vendor/lcobucci/jwt" />
       <path value="$PROJECT_DIR$/vendor/web-token/jwt-rsa15" />
       <path value="$PROJECT_DIR$/vendor/web-token/jwt-unsecured" />
+      <path value="$PROJECT_DIR$/vendor/laravel-lang/filesystem" />
+      <path value="$PROJECT_DIR$/vendor/laravel-lang/locale-names" />
+      <path value="$PROJECT_DIR$/vendor/laravel-lang/library" />
+      <path value="$PROJECT_DIR$/vendor/laravel-lang/exceptions" />
+      <path value="$PROJECT_DIR$/vendor/brick/varexporter" />
+      <path value="$PROJECT_DIR$/vendor/laravel/reverb" />
+      <path value="$PROJECT_DIR$/vendor/ratchet/rfc6455" />
+      <path value="$PROJECT_DIR$/vendor/clue/redis-react" />
+      <path value="$PROJECT_DIR$/vendor/clue/redis-protocol" />
+      <path value="$PROJECT_DIR$/vendor/react/cache" />
+      <path value="$PROJECT_DIR$/vendor/react/dns" />
+      <path value="$PROJECT_DIR$/vendor/react/stream" />
+      <path value="$PROJECT_DIR$/vendor/react/promise-timer" />
+      <path value="$PROJECT_DIR$/vendor/react/promise" />
+      <path value="$PROJECT_DIR$/vendor/react/event-loop" />
+      <path value="$PROJECT_DIR$/vendor/react/socket" />
+      <path value="$PROJECT_DIR$/vendor/evenement/evenement" />
+      <path value="$PROJECT_DIR$/vendor/pusher/pusher-php-server" />
+      <path value="$PROJECT_DIR$/vendor/blade-ui-kit/blade-icons" />
+      <path value="$PROJECT_DIR$/vendor/richarddobron/blade-google-material-symbols-500" />
+      <path value="$PROJECT_DIR$/vendor/outhebox/blade-flags" />
     </include_path>
   </component>
   <component name="PhpInterpreters">
