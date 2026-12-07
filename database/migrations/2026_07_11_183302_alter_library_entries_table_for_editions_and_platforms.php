@@ -30,8 +30,12 @@ return new class extends Migration
             $table->dropUnique('unique_game_user');
             $table->dropColumn('editions_ids');
             $table->integer('edition_id')->nullable();
-            $table->integer('edition_id_index')
-                ->virtualAs('COALESCE(edition_id, 0)');
+            $editionIndexColumn = $table->integer('edition_id_index');
+            if (Schema::getConnection()->getDriverName() === 'pgsql') {
+                $editionIndexColumn->storedAs('COALESCE(edition_id, 0)');
+            } else {
+                $editionIndexColumn->virtualAs('COALESCE(edition_id, 0)');
+            }
             $table->unique(['game_id', 'edition_id_index', 'user_id'], 'unique_entries');
         });
     }

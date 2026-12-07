@@ -18,7 +18,13 @@ return new class extends Migration
             $table->string('visibility')->default('public');
             // Nicknames are unique regardless of case. Fails on existing case-insensitive duplicates,
             // which have to be resolved by hand before migrating.
-            $table->string('nickname_key')->nullable()->virtualAs('LOWER(nickname)')->unique();
+            $nicknameKeyColumn = $table->string('nickname_key')->nullable();
+            if (Schema::getConnection()->getDriverName() === 'pgsql') {
+                $nicknameKeyColumn->storedAs('LOWER(nickname)');
+            } else {
+                $nicknameKeyColumn->virtualAs('LOWER(nickname)');
+            }
+            $nicknameKeyColumn->unique();
         });
     }
 
