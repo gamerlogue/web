@@ -15,6 +15,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Enums\Visibility;
 use App\Http\Requests\GameListRequest;
 use App\Models\Concerns\HasLikesAndComments;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\GameListObserver;
 use Database\Factories\GameListFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -55,6 +56,7 @@ class GameList extends Model
     use HasFactory;
 
     use HasLikesAndComments;
+    use OwnedByAuthenticatedUser;
 
     protected $hidden = ['id'];
 
@@ -62,18 +64,6 @@ class GameList extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = ['visibility' => 'public', 'is_ranked' => false];
-
-    /**
-     * Same reasoning as LibraryEntry: the owner is assigned here, never taken from the payload.
-     */
-    protected static function booted(): void
-    {
-        static::creating(static function (self $list): void {
-            if (auth()->check()) {
-                $list->user_id = auth()->id();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

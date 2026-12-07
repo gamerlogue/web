@@ -14,6 +14,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use App\Http\Requests\ReactionRequest;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\ReactionObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
@@ -50,23 +51,13 @@ use Qirolab\Laravel\Reactions\Models\Reaction as PackageReaction;
 #[QueryParameter('filter[reactable_id]', filter: EqualsFilter::class, property: 'reactable_id', constraints: ['integer', 'min:1'])]
 class Reaction extends PackageReaction
 {
+    use OwnedByAuthenticatedUser;
+
     public const string LIKE = 'like';
 
     protected $hidden = ['id'];
 
     protected $fillable = ['reactable_type', 'reactable_id', 'type'];
-
-    /**
-     * The reactor is the caller (see LibraryEntry).
-     */
-    protected static function booted(): void
-    {
-        static::creating(static function (self $reaction): void {
-            if (auth()->check()) {
-                $reaction->user_id = auth()->id();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

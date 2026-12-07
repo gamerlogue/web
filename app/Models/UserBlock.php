@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use App\Http\Requests\BlockRequest;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -34,6 +35,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[ApiProperty(property: 'user', writable: false)]
 class UserBlock extends Model
 {
+    use OwnedByAuthenticatedUser;
+
     public const null UPDATED_AT = null;
 
     protected $hidden = ['id'];
@@ -41,17 +44,12 @@ class UserBlock extends Model
     protected $fillable = ['user_id', 'blocked_id'];
 
     /**
-     * The blocker is the caller (see LibraryEntry). A block ends the follows in both directions,
-     * through the package so that their events, and the removal of "followed" activities, happen.
-     * The caller's memoized block list is reset for the rest of the request.
+     * A block ends the follows in both directions, through the package so that their events, and
+     * the removal of "followed" activities, happen. The caller's memoized block list is reset for
+     * the rest of the request.
      */
     protected static function booted(): void
     {
-        static::creating(static function (self $block): void {
-            if (auth()->check()) {
-                $block->user_id = auth()->id();
-            }
-        });
         // Loaded by id: a block deserialized from the request carries empty relations.
         static::created(static function (self $block): void {
             $blocker = User::findOrFail($block->user_id);
