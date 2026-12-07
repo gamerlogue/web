@@ -7,6 +7,7 @@ namespace App\Notifications;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\Fcm\FcmChannel;
@@ -20,20 +21,50 @@ use NotificationChannels\Fcm\Resources\Notification as FcmNotification;
  *
  * @phpstan-type SocialType 'new_follower'|'review_liked'|'review_commented'|'list_liked'|'list_commented'|'comment_replied'|'comment_reacted'|'mention'|'followed_user_activity'|'badge_earned'
  */
-class SocialNotification extends Notification implements ShouldQueue
+class SocialNotification extends Notification implements ShouldQueue, ShouldQueueAfterCommit
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [10, 60];
+
+    private readonly ?string $actorId;
+
+    private readonly ?string $actorNickname;
+
+    private readonly string $actorDisplayName;
+
+    private readonly ?string $actorPicture;
+
+    private readonly ?string $subjectType;
+
+    private readonly int|string|null $subjectId;
+
     /**
+     * Stores only scalar snapshot fields so queued Redis payloads never contain full User/Model
+     * instances (or sensitive user attributes like password hashes).
+     *
      * @param  SocialType  $type
      * @param  array<string, mixed>  $extra  e.g. game_id, comment_id, reaction
      */
     public function __construct(
         public readonly string $type,
-        public readonly User $actor,
-        public readonly ?Model $subject,
+        User $actor,
+        ?Model $subject,
         public readonly array $extra,
-    ) {}
+    ) {
+        $this->actorId = $actor->getKey();
+        $this->actorNickname = $actor->nickname;
+        $trimmedName = trim(implode(' ', array_filter([$actor->first_name, $actor->last_name])));
+        $this->actorDisplayName = ($actor->nickname !== null && $actor->nickname !== '')
+            ? $actor->nickname
+            : ($trimmedName !== '' ? $trimmedName : 'Someone');
+        $this->actorPicture = $actor->picture;
+        $this->subjectType = $subject?->getMorphClass();
+        $this->subjectId = $subject?->getKey();
+    }
 
     /**
      * Sends it unless the recipient is the actor, or the two are in a block.
@@ -85,9 +116,9 @@ class SocialNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return [
-            'actor' => ['id' => $this->actor->id, 'nickname' => $this->actor->nickname, 'picture' => $this->actor->picture],
-            'subject_type' => $this->subject?->getMorphClass(),
-            'subject_id' => $this->subject?->getKey(),
+            'actor' => ['id' => $this->actorId, 'nickname' => $this->actorNickname, 'picture' => $this->actorPicture],
+            'subject_type' => $this->subjectType,
+            'subject_id' => $this->subjectId,
             ...$this->extra,
         ];
     }
@@ -97,7 +128,7 @@ class SocialNotification extends Notification implements ShouldQueue
      */
     public function toFcm(object $notifiable): FcmMessage
     {
-        $actor = $this->actor->nickname;
+        $actor = $this->actorDisplayName;
         [$title, $body] = match ($this->type) {
             'new_follower' => ['New follower', "{$actor} started following you"],
             'review_liked' => ['New like', "{$actor} liked your review"],

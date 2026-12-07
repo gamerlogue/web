@@ -19,6 +19,11 @@ class IgdbEventGamesUpdated implements ShouldBroadcast
 {
     use Dispatchable;
 
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [5, 15, 60];
+
     /**
      * @param  list<int>  $games
      */

@@ -106,3 +106,12 @@ test('a token FCM no longer knows is forgotten, one failing for other reasons is
 
     expect(DeviceToken::pluck('token')->all())->toBe(['busy']);
 });
+
+test('a social notification falls back when the actor has no nickname and serializes no User model', function () {
+    $actor = User::factory()->make(['nickname' => null, 'first_name' => null, 'last_name' => null, 'password' => 'secret-hash']);
+    $notification = new SocialNotification('new_follower', $actor, null, []);
+    $notification->id = 'def';
+
+    expect($notification->toFcm(new User)->toArray()['notification']['body'])->toBe('Someone started following you')
+        ->and(serialize($notification))->not->toContain('secret-hash');
+});
