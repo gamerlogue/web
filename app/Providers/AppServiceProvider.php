@@ -22,7 +22,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Opcodes\LogViewer\Facades\LogViewer;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -74,7 +73,5 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend(ItemDenormalizer::class, fn (ItemDenormalizer $service) => new JsonApiResourceTypeDenormalizer($service));
         $this->app->extend(ErrorNormalizer::class, fn (ErrorNormalizer $service) => new DomainErrorNormalizer($service));
         $this->app->extend(CollectionNormalizer::class, fn (CollectionNormalizer $service) => new CollectionMetaNormalizer($service));
-
-        LogViewer::auth(static fn ($request): bool => Gate::forUser($request->user())->allows('admin'));
     }
 }

@@ -190,3 +190,34 @@ test('activities include their user and subject without one query per activity',
         ->and(collect($response->json('included'))->pluck('type')->unique()->sort()->values()->all())->toBe(['LibraryEntry', 'List', 'User'])
         ->and(count(DB::getQueryLog()))->toBeLessThan(15);
 });
+
+test('activities require the library ability', function () {
+    $user = User::factory()->create();
+    postEntry($user, ['game_id' => 1]);
+    $activity = Activity::firstOrFail();
+
+    actingAsNative($user, ['profile'])->getJson('/api/activities', jsonApiHeaders())->assertForbidden();
+    actingAsNative($user, ['profile'])->getJson("/api/activities/{$activity->id}", jsonApiHeaders())->assertForbidden();
+});
+
+test('a single activity can be read if its owner profile and subject are visible', function () {
+    $owner = User::factory()->create();
+    $viewer = User::factory()->create();
+    postEntry($owner, ['game_id' => 1]);
+    actingAsNative($owner);
+    GameList::factory()->for($owner)->private()->create();
+
+    $publicActivity = Activity::where('verb', 'library_added')->firstOrFail();
+    $privateListActivity = Activity::where('verb', 'list_created')->firstOrFail();
+
+    actingAsNative($viewer)->getJson("/api/activities/{$publicActivity->id}", jsonApiHeaders())
+        ->assertOk()
+        ->assertJsonPath('data.attributes.verb', 'library_added');
+    actingAsNative($viewer)->getJson("/api/activities/{$privateListActivity->id}", jsonApiHeaders())
+        ->assertNotFound();
+
+    $owner->update(['visibility' => Visibility::Private]);
+    actingAsNative($viewer)->getJson("/api/activities/{$publicActivity->id}", jsonApiHeaders())
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'profile_private');
+});

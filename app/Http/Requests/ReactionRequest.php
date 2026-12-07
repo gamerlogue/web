@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Exceptions\ApiDomainException;
 use App\Models\Comment;
+use App\Models\GameList;
+use App\Models\LibraryEntry;
 use App\Models\Reaction;
 use App\Traits\ResolvesInteractionTarget;
 use Closure;
@@ -36,7 +39,7 @@ class ReactionRequest extends FormRequest
                 // One reaction per subject: changing it is a PATCH.
                 Rule::unique('reactions', 'reactable_id')->where('user_id', $this->user()?->id)->where('reactable_type', $this->input('data.attributes.reactable_type')),
             ],
-            'data.attributes.type' => ['required', 'string', 'max:32']
+            'data.attributes.type' => ['required', 'string', 'max:32'],
         ];
     }
 
@@ -48,12 +51,27 @@ class ReactionRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty()) {
+            if ((! $this->isMethod('POST') && ! $this->isMethod('PATCH')) || $validator->errors()->isNotEmpty()) {
                 return;
             }
-            $target = $this->isMethod('POST')
-                ? $this->interactionTarget('data.attributes.reactable_type', 'data.attributes.reactable_id')
-                : Reaction::find($this->route('id'))?->reactable;
+
+            if ($this->isMethod('POST')) {
+                $target = $this->interactionTarget('data.attributes.reactable_type', 'data.attributes.reactable_id');
+            } else {
+                $reaction = Reaction::where('user_id', $this->user()?->id)->find($this->route('id'));
+                if ($reaction === null) {
+                    return;
+                }
+                /** @var LibraryEntry|GameList|Comment|null $target */
+                $target = $reaction->reactable;
+                if ($target !== null) {
+                    $target->ensureVisibleTo($this->user());
+                    if ($target instanceof LibraryEntry && ! $target->hasReview()) {
+                        throw new ApiDomainException(422, 'review_required', 'Only a library entry with a review can be liked or commented.');
+                    }
+                }
+            }
+
             if ($target === null) {
                 $validator->errors()->add('data.attributes.reactable_id', __('validation.exists', ['attribute' => 'reactable_id']));
 

@@ -19,7 +19,7 @@ return [
 
     // 'sanctum/token' is the native authorize endpoint: the browser navigates to it rather than
     // fetching it, so it needs no CORS entry.
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'logout'],
 
     'allowed_methods' => ['*'],
 

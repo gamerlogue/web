@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Str;
 
 /**
  * Scopes every query to what the authenticated user may see. Discovered automatically: API
@@ -43,13 +44,15 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
 
         switch ($operation->getClass()) {
             case LibraryEntry::class:
+                $this->assertValidIntegerId($uriVariables);
                 /** @var Builder<LibraryEntry> $query */
                 $query = $builder;
                 $builder = $reading
-                    ? $this->libraryEntries($query, $operation)
+                    ? $this->libraryEntries($query, $uriVariables, $operation)
                     : $query->where('user_id', auth()->id());
                 break;
             case User::class:
+                $this->assertValidUuidId($uriVariables);
                 /** @var Builder<User> $query */
                 $query = $builder;
                 $builder = $reading
@@ -57,6 +60,7 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                     : $query->whereKey(auth()->id());
                 break;
             case GameList::class:
+                $this->assertValidIntegerId($uriVariables);
                 /** @var Builder<GameList> $query */
                 $query = $builder;
                 $builder = $reading
@@ -64,6 +68,7 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                     : $query->where('user_id', auth()->id());
                 break;
             case ListItem::class:
+                $this->assertValidIntegerId($uriVariables);
                 /** @var Builder<ListItem> $query */
                 $query = $builder;
                 $builder = $reading
@@ -74,14 +79,17 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
             case Follow::class:
             case UserBlock::class:
             case Reaction::class:
+                $this->assertValidIntegerId($uriVariables);
                 $builder->where('user_id', auth()->id());
                 break;
             case Notification::class:
+                $this->assertValidUuidId($uriVariables);
                 /** @var Builder<Notification> $query */
                 $query = $builder;
                 $builder = $this->notifications($query, $operation);
                 break;
             case Comment::class:
+                $this->assertValidIntegerId($uriVariables);
                 /** @var Builder<Comment> $query */
                 $query = $builder;
                 $builder = match (request()->method()) {
@@ -92,9 +100,10 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                 };
                 break;
             case Activity::class:
+                $this->assertValidIntegerId($uriVariables);
                 /** @var Builder<Activity> $query */
                 $query = $builder;
-                $builder = $this->activities($query, $operation);
+                $builder = $this->activities($query, $uriVariables, $operation);
                 break;
         }
 
@@ -107,11 +116,16 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
      * filter[has_review]=true alone the reviews of that game by everyone the caller may see.
      *
      * @param  Builder<LibraryEntry>  $builder
+     * @param  array<string, mixed>  $uriVariables
      * @return Builder<LibraryEntry>
      */
-    private function libraryEntries(Builder $builder, Operation $operation): Builder
+    private function libraryEntries(Builder $builder, array $uriVariables, Operation $operation): Builder
     {
         $builder->with(['user' => $this->socialContext(...)])->withInteractionCounts();
+
+        if ($uriVariables !== []) {
+            return $builder->where('user_id', auth()->id());
+        }
 
         // Mirrors LibraryEntry::hasReview(): `{}` is what the mutator stores for no details, `[]` and
         // null what older rows may hold. `<>` and `NOT IN` are never true on null.
@@ -275,9 +289,10 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
      * someone else's private list.
      *
      * @param  Builder<Activity>  $builder
+     * @param  array<string, mixed>  $uriVariables
      * @return Builder<Activity>
      */
-    private function activities(Builder $builder, Operation $operation): Builder
+    private function activities(Builder $builder, array $uriVariables, Operation $operation): Builder
     {
         /** @var User $viewer */
         $viewer = auth()->user();
@@ -305,7 +320,12 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                 ]),
         ]);
 
-        if ($this->parameter($operation, 'filter[feed]') === 'true') {
+        if ($uriVariables !== []) {
+            $activity = Activity::with('user')->find($uriVariables['id']);
+            if ($activity !== null && $activity->user_id !== $viewer->id) {
+                $this->assertProfileVisible($activity->user);
+            }
+        } elseif ($this->parameter($operation, 'filter[feed]') === 'true') {
             $builder->whereIn('user_id', $viewer->followings()->select('followable_id'))
                 ->whereNotIn('user_id', $viewer->blockedUserIds())
                 ->whereIn('user_id', User::where('visibility', Visibility::Public)->select('id'));
@@ -357,7 +377,25 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
         $blocked = $viewer->blockedUserIds();
 
         return $builder->whereNotIn('user_id', $blocked)
-            ->with(['user' => $this->socialContext(...), 'commentable', 'reactionCounts'])
+            ->with([
+                'user' => $this->socialContext(...),
+                'commentable' => static fn (MorphTo $commentable) => $commentable->constrain([
+                    LibraryEntry::class => static function (Builder $entry): void {
+                        /** @var Builder<LibraryEntry> $entry */
+                        $entry->withInteractionCounts();
+                    },
+                    GameList::class => static function (Builder $list): void {
+                        /** @var Builder<GameList> $list */
+                        $list->withCount('items')->withInteractionCounts();
+                    },
+                    Comment::class => static function (Builder $comment) use ($blocked, $viewer): void {
+                        $comment->with('reactionCounts')
+                            ->withCount(['comments as replies_count' => static fn (Builder $replies) => $replies->whereNotIn('user_id', $blocked)])
+                            ->withMax(['reactions as my_reaction' => static fn (Builder $reactions) => $reactions->where('user_id', $viewer->id)], 'type');
+                    },
+                ]),
+                'reactionCounts',
+            ])
             ->withCount(['comments as replies_count' => static fn (Builder $replies) => $replies->whereNotIn('user_id', $blocked)])
             ->withMax(['reactions as my_reaction' => static fn (Builder $reactions) => $reactions->where('user_id', $viewer->id)], 'type');
     }
@@ -393,6 +431,30 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
     private function assertProfileVisible(?User $owner): void
     {
         $owner?->ensureProfileVisibleTo(auth()->user());
+    }
+
+    /**
+     * Rejects malformed UUID path parameters before PostgreSQL raises SQLSTATE[22P02].
+     *
+     * @param  array<string, mixed>  $uriVariables
+     */
+    private function assertValidUuidId(array $uriVariables): void
+    {
+        if (array_key_exists('id', $uriVariables) && (! is_string($uriVariables['id']) || ! Str::isUuid($uriVariables['id']))) {
+            abort(404);
+        }
+    }
+
+    /**
+     * Rejects malformed integer path parameters before PostgreSQL raises SQLSTATE[22P02].
+     *
+     * @param  array<string, mixed>  $uriVariables
+     */
+    private function assertValidIntegerId(array $uriVariables): void
+    {
+        if (array_key_exists('id', $uriVariables) && preg_match('/^[1-9]\d*$/', (string) $uriVariables['id']) !== 1) {
+            abort(404);
+        }
     }
 
     /**

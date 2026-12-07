@@ -213,3 +213,29 @@ test('a profile update answers with the same follow figures as a read', function
         ->assertJsonPath('data.attributes.is_followed_by_me', false)
         ->assertJsonPath('data.attributes.follows_me', false);
 });
+
+test('soft-deleted users cannot be followed or blocked', function () {
+    $me = User::factory()->create();
+    $deleted = User::factory()->create();
+    $deleted->delete();
+
+    actingAsNative($me)->postJson('/api/follows', [
+        'data' => ['type' => 'Follow', 'attributes' => ['followable_id' => $deleted->id]],
+    ], jsonApiHeaders())->assertUnprocessable();
+
+    actingAsNative($me)->postJson('/api/blocks', [
+        'data' => ['type' => 'Block', 'attributes' => ['blocked_id' => $deleted->id]],
+    ], jsonApiHeaders())->assertUnprocessable();
+});
+
+test('malformed resource identifiers return 404 instead of database errors', function (string $uri) {
+    actingAsNative(User::factory()->create())
+        ->getJson($uri, jsonApiHeaders())
+        ->assertNotFound();
+})->with([
+    'user item' => '/api/users/not-a-uuid',
+    'user followers' => '/api/users/not-a-uuid/followers',
+    'notification item' => '/api/notifications/not-a-uuid',
+    'list item' => '/api/lists/not-an-int',
+    'activity item' => '/api/activities/not-an-int',
+]);

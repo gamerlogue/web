@@ -31,7 +31,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
  * A comment on a review (library entry), a list, or another comment: a reply is a comment on a
  * comment, to any depth. Always published; profanity is masked when saved.
  *
- * @property LibraryEntry|GameList|Comment $commentable
+ * @property LibraryEntry|GameList|Comment|null $commentable
  */
 #[ObservedBy(CommentObserver::class)]
 #[ApiResource(
@@ -108,14 +108,26 @@ class Comment extends PackageComment
     }
 
     /**
-     * A comment shows wherever its thread does, except to users in a block with its author.
+     * A comment shows wherever its thread does, except to users in a block with its author or any
+     * ancestor comment's author.
      */
     public function ensureVisibleTo(User $viewer): void
     {
-        $this->root()->ensureVisibleTo($viewer);
-        if ($viewer->isBlockedWith(User::findOrFail($this->user_id))) {
-            throw ApiDomainException::userBlocked();
+        $blocked = $viewer->blockedUserIds();
+        $current = $this;
+
+        while ($current instanceof self) {
+            if (in_array($current->user_id, $blocked, true)) {
+                throw ApiDomainException::userBlocked();
+            }
+            $current = $current->commentable;
         }
+
+        if (! $current instanceof LibraryEntry && ! $current instanceof GameList) {
+            abort(404);
+        }
+
+        $current->ensureVisibleTo($viewer);
     }
 
     /**
@@ -126,6 +138,10 @@ class Comment extends PackageComment
         $target = $this->commentable;
         while ($target instanceof self) {
             $target = $target->commentable;
+        }
+
+        if (! $target instanceof LibraryEntry && ! $target instanceof GameList) {
+            abort(404);
         }
 
         return $target;
@@ -160,7 +176,9 @@ class Comment extends PackageComment
      */
     protected function repliesCount(): Attribute
     {
-        return Attribute::get(fn (?int $value): int => $value ?? $this->comments()->count());
+        return Attribute::get(fn (?int $value): int => $value ?? $this->comments()
+            ->whereNotIn('user_id', auth()->user()?->blockedUserIds() ?? [])
+            ->count());
     }
 
     /**
