@@ -22,6 +22,9 @@ class CommentObserver
     public function created(Comment $comment): void
     {
         $target = $comment->commentable;
+        if ($target === null) {
+            return;
+        }
         [$type, $recipientId, $extra] = match (true) {
             $target instanceof LibraryEntry => ['review_commented', $target->user_id, ['game_id' => $target->game_id]],
             $target instanceof GameList => ['list_commented', $target->user_id, ['list_name' => $target->name]],

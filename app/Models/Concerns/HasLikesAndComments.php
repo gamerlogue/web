@@ -70,6 +70,8 @@ trait HasLikesAndComments
      */
     protected function commentsCount(): Attribute
     {
-        return Attribute::get(fn (?int $value): int => $value ?? $this->comments()->count());
+        return Attribute::get(fn (?int $value): int => $value ?? $this->comments()
+            ->whereNotIn('user_id', auth()->user()?->blockedUserIds() ?? [])
+            ->count());
     }
 }

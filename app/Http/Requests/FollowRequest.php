@@ -26,9 +26,9 @@ class FollowRequest extends FormRequest
             'data.attributes.followable_id' => [
                 'required',
                 'uuid',
-                'exists:users,id',
+                Rule::exists('users', 'id')->whereNull('deleted_at'),
                 Rule::unique('followables', 'followable_id')->where('user_id', $this->user()?->id),
-            ]
+            ],
         ];
     }
 

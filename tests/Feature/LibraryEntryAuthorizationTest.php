@@ -417,3 +417,23 @@ test('the collection is paginated', function () {
         ->assertOk()
         ->assertJsonCount(1, 'data');
 });
+
+test('item reads stay restricted to the owner even when collection filters are passed', function () {
+    $owner = User::factory()->create();
+    $viewer = User::factory()->create();
+    $entry = LibraryEntry::create([
+        'user_id' => $owner->id,
+        'game_id' => 42,
+        'status' => LibraryEntryStatus::Completed,
+        'owned' => true,
+        'review' => 'Great game',
+    ]);
+
+    actingAsNative($viewer)
+        ->getJson("/api/library_entries/{$entry->id}?filter[user]={$owner->id}", jsonApiHeaders())
+        ->assertNotFound();
+
+    actingAsNative($viewer)
+        ->getJson("/api/library_entries/{$entry->id}?filter[game_id]=42&filter[has_review]=true", jsonApiHeaders())
+        ->assertNotFound();
+});

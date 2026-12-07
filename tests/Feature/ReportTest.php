@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\LibraryEntryStatus;
+use App\Enums\Visibility;
 use App\Models\GameList;
 use App\Models\LibraryEntry;
 use App\Models\Report;
@@ -65,4 +66,23 @@ test('a report reads back only to its author', function () {
     $report = Report::forceCreate(['user_id' => User::factory()->create()->id, 'reportable_type' => 'user', 'reportable_id' => 'x', 'reason' => 'spam']);
 
     actingAsNative(User::factory()->create())->getJson("/api/reports/{$report->id}", jsonApiHeaders())->assertNotFound();
+});
+
+test('reports reject malformed ids and private content belonging to others', function () {
+    $reporter = User::factory()->create();
+    $owner = User::factory()->create();
+    $privateOwner = User::factory()->create(['visibility' => Visibility::Private]);
+    $privateList = GameList::factory()->for($owner)->private()->create();
+    $privateEntry = LibraryEntry::create(['user_id' => $privateOwner->id, 'game_id' => 1, 'status' => LibraryEntryStatus::Playing, 'owned' => true]);
+
+    foreach ([
+        ['user', 'not-a-uuid'],
+        ['list', 'not-an-int'],
+        ['list', (string) $privateList->id],
+        ['library_entry', (string) $privateEntry->id],
+    ] as [$type, $id]) {
+        actingAsNative($reporter)->postJson('/api/reports', reportDocument([
+            'reportable_type' => $type, 'reportable_id' => $id, 'reason' => 'spam',
+        ]), jsonApiHeaders())->assertUnprocessable();
+    }
 });

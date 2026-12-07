@@ -250,3 +250,47 @@ test('comments can be reported', function () {
         'data' => ['type' => 'Report', 'attributes' => ['reportable_type' => 'comment', 'reportable_id' => (string) $id, 'reason' => 'spoiler']],
     ], jsonApiHeaders())->assertCreated();
 });
+
+test('replies under a blocked ancestor comment are hidden and cannot be interacted with', function () {
+    $author = User::factory()->create();
+    $blocked = User::factory()->create();
+    $replier = User::factory()->create();
+    $viewer = User::factory()->create();
+    $entry = reviewOf($author);
+
+    $rootCommentId = (int) comment($blocked, 'library_entry', $entry->id, ['comment' => 'Root'])->assertCreated()->json('data.id');
+    $replyId = (int) comment($replier, 'comment', $rootCommentId, ['comment' => 'Nested reply'])->assertCreated()->json('data.id');
+
+    actingAsNative($viewer)->postJson('/api/blocks', [
+        'data' => ['type' => 'Block', 'attributes' => ['blocked_id' => $blocked->id]],
+    ], jsonApiHeaders())->assertCreated();
+
+    actingAsNative($viewer)->getJson("/api/comments/{$replyId}", jsonApiHeaders())
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'user_blocked');
+    actingAsNative($viewer)->getJson("/api/comments?filter[commentable_type]=comment&filter[commentable_id]={$replyId}", jsonApiHeaders())
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'user_blocked');
+    comment($viewer, 'comment', $replyId, ['comment' => 'Deep reply'])
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'user_blocked');
+});
+
+test('patching a reaction checks target visibility and blocks', function () {
+    $author = User::factory()->create();
+    $reactor = User::factory()->create();
+    $entry = reviewOf($author);
+    $commentId = (int) comment($author, 'library_entry', $entry->id)->assertCreated()->json('data.id');
+    $reactionId = (int) react($reactor, 'comment', $commentId, '🔥')->assertCreated()->json('data.id');
+
+    actingAsNative($author)->postJson('/api/blocks', [
+        'data' => ['type' => 'Block', 'attributes' => ['blocked_id' => $reactor->id]],
+    ], jsonApiHeaders())->assertCreated();
+    $reactor->forgetBlockedUserIds();
+
+    actingAsNative($reactor)->patchJson("/api/reactions/{$reactionId}", [
+        'data' => ['type' => 'Reaction', 'id' => (string) $reactionId, 'attributes' => ['type' => '❤️']],
+    ], jsonApiHeaders())
+        ->assertForbidden()
+        ->assertJsonPath('errors.0.code', 'user_blocked');
+});

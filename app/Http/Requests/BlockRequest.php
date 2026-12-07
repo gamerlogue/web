@@ -25,9 +25,9 @@ class BlockRequest extends FormRequest
             'data.attributes.blocked_id' => [
                 'required',
                 'uuid',
-                'exists:users,id',
+                Rule::exists('users', 'id')->whereNull('deleted_at'),
                 Rule::unique('user_blocks', 'blocked_id')->where('user_id', $this->user()?->id),
-            ]
+            ],
         ];
     }
 

@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\QueryParameter;
+use App\Http\Requests\ActivityRequest;
 use App\Observers\ActivityObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -32,6 +33,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
         new GetCollection(order: ['created_at' => 'DESC', 'id' => 'DESC']),
         new Get,
     ],
+    rules: ActivityRequest::class,
 )]
 #[ApiProperty(description: 'What happened: library_added, status_changed, completed, rated, reviewed, list_created, list_item_added, followed, library_imported.', property: 'verb')]
 #[ApiProperty(description: 'What the activity renders from, without fetching the subject.', property: 'payload', nativeType: new BuiltinType(TypeIdentifier::ARRAY))]
