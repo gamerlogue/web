@@ -6,7 +6,6 @@ namespace App\Http\Requests;
 
 use App\Enums\Visibility;
 use App\Models\User;
-use App\Traits\DenormalizesIris;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,18 +13,17 @@ use Illuminate\Validation\Validator;
 
 class UserFormRequest extends FormRequest
 {
-    use DenormalizesIris;
-
     /**
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
+            'data.attributes.name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'data.attributes.first_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'data.attributes.last_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'data.attributes.nickname' => $this->nicknameRules(),
-            'data.attributes.picture' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'data.attributes.picture' => ['sometimes', 'nullable', 'string', 'max:255', 'url:http,https'],
             'data.attributes.bio' => ['sometimes', 'nullable', 'string', 'max:500'],
             'data.attributes.banner_game_id' => ['sometimes', 'nullable', 'integer:strict', 'min:1'],
             'data.attributes.banner_image_id' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -63,11 +61,6 @@ class UserFormRequest extends FormRequest
         return $this->user()?->tokenCan('profile') === true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->denormalizeIris();
-    }
-
     /**
      * 3 to 30 letters, digits, `_`, `.` or `-`, unique regardless of case. Nicknames seeded by the
      * identity provider before these rules existed may not comply, so resubmitting the current
@@ -84,7 +77,7 @@ class UserFormRequest extends FormRequest
 
         return ['sometimes', 'nullable', 'string', 'min:3', 'max:30', 'regex:/^[\pL\pN_.-]+$/u',
             function (string $attribute, mixed $value, Closure $fail): void {
-                if (is_string($value) && User::where('nickname_key', mb_strtolower($value))->whereKeyNot($this->user()?->id)->exists()) {
+                if (is_string($value) && User::withTrashed()->where('nickname_key', mb_strtolower($value))->whereKeyNot($this->user()?->id)->exists()) {
                     $fail(__('validation.unique', ['attribute' => 'nickname']));
                 }
             },

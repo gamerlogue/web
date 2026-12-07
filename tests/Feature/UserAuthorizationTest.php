@@ -82,3 +82,36 @@ test('a token with the wildcard ability is not narrowed', function () {
 
     expect($user->fresh()->nickname)->toBe('from-a-wildcard-token');
 });
+
+test('user patch validates picture URLs, name length, clears blank names safely, and blocks soft-deleted nicknames', function () {
+    $user = User::factory()->create(['first_name' => 'Ada', 'last_name' => 'Lovelace']);
+    $deleted = User::factory()->create(['nickname' => 'taken_old']);
+    $deleted->delete();
+
+    actingAsNative($user)
+        ->patchJson("/api/users/{$user->id}", [
+            'data' => ['type' => 'User', 'id' => $user->id, 'attributes' => ['name' => '   ']],
+        ], jsonApiHeaders())
+        ->assertOk();
+
+    expect($user->fresh()->first_name)->toBeNull()
+        ->and($user->fresh()->last_name)->toBeNull();
+
+    actingAsNative($user)
+        ->patchJson("/api/users/{$user->id}", [
+            'data' => ['type' => 'User', 'id' => $user->id, 'attributes' => ['name' => str_repeat('a', 256)]],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+
+    actingAsNative($user)
+        ->patchJson("/api/users/{$user->id}", [
+            'data' => ['type' => 'User', 'id' => $user->id, 'attributes' => ['picture' => 'javascript:alert(1)']],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+
+    actingAsNative($user)
+        ->patchJson("/api/users/{$user->id}", [
+            'data' => ['type' => 'User', 'id' => $user->id, 'attributes' => ['nickname' => 'taken_old']],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+});

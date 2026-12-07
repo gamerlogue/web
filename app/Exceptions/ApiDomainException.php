@@ -38,6 +38,6 @@ final class ApiDomainException extends HttpException
                 'code' => $this->getHeaders()['X-Error-Code'],
                 'detail' => $this->getMessage(),
             ]],
-        ], $this->getStatusCode(), ['Content-Type' => 'application/vnd.api+json']);
+        ], $this->getStatusCode(), ['Content-Type' => 'application/vnd.api+json', ...$this->getHeaders()]);
     }
 }

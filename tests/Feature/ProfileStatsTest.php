@@ -85,6 +85,7 @@ test('statistics of a private profile are forbidden to others', function () {
     actingAsNative(User::factory()->create())
         ->getJson("/api/users/{$this->owner->id}/stats")
         ->assertForbidden()
+        ->assertHeader('X-Error-Code', 'profile_private')
         ->assertJsonPath('errors.0.code', 'profile_private');
 
     actingAsNative($this->owner)

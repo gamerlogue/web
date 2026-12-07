@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[ApiProperty(description: 'The blocked user.', property: 'blocked_id')]
 #[ApiProperty(description: 'The blocked user, shown with their public card only.', property: 'blocked', writable: false)]
 #[ApiProperty(description: 'The blocker, always the caller.', property: 'user_id', writable: false)]
+#[ApiProperty(property: 'user', writable: false)]
 class UserBlock extends Model
 {
     public const null UPDATED_AT = null;

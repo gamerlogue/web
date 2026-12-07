@@ -221,3 +221,23 @@ test('a single activity can be read if its owner profile and subject are visible
         ->assertForbidden()
         ->assertJsonPath('errors.0.code', 'profile_private');
 });
+
+test('removing a list item does not shrink previous list_item_added game_ids and unfollowing a soft-deleted user cleans up', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create(['nickname' => 'friend']);
+    actingAsNative($user);
+
+    $list = GameList::factory()->for($user)->create(['name' => 'Favorites']);
+    $first = ListItem::factory()->for($list, 'list')->create(['game_id' => 10]);
+    ListItem::factory()->for($list, 'list')->create(['game_id' => 20]);
+    $first->delete();
+    ListItem::factory()->for($list, 'list')->create(['game_id' => 30]);
+
+    expect(Activity::where('verb', 'list_item_added')->sole()->payload['game_ids'])->toBe([10, 20, 30]);
+
+    $user->follow($other);
+    $other->delete();
+    $user->unfollow($other);
+
+    expect(Activity::where('verb', 'followed')->count())->toBe(0);
+});

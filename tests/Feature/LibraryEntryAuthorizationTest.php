@@ -437,3 +437,43 @@ test('item reads stay restricted to the owner even when collection filters are p
         ->getJson("/api/library_entries/{$entry->id}?filter[game_id]=42&filter[has_review]=true", jsonApiHeaders())
         ->assertNotFound();
 });
+
+test('partial patches validate date ordering against persisted dates and reject invalid review_spoiler', function () {
+    $user = User::factory()->create();
+    $entry = LibraryEntry::create([
+        'user_id' => $user->id,
+        'game_id' => 99,
+        'status' => LibraryEntryStatus::Playing,
+        'owned' => true,
+        'start_date' => '2026-08-10',
+        'end_date' => '2026-08-20',
+    ]);
+
+    actingAsNative($user)
+        ->patchJson("/api/library_entries/{$entry->id}", [
+            'data' => ['type' => 'LibraryEntry', 'id' => (string) $entry->id, 'attributes' => ['end_date' => '2026-08-05']],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+
+    actingAsNative($user)
+        ->patchJson("/api/library_entries/{$entry->id}", [
+            'data' => ['type' => 'LibraryEntry', 'id' => (string) $entry->id, 'attributes' => ['start_date' => '2026-08-25']],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+
+    actingAsNative($user)
+        ->patchJson("/api/library_entries/{$entry->id}", [
+            'data' => ['type' => 'LibraryEntry', 'id' => (string) $entry->id, 'attributes' => ['review_spoiler' => 'yes']],
+        ], jsonApiHeaders())
+        ->assertUnprocessable();
+});
+
+test('non-string JSON:API resource types return 409 conflict instead of 500', function () {
+    $user = User::factory()->create();
+
+    actingAsNative($user)
+        ->postJson('/api/library_entries', [
+            'data' => ['type' => ['invalid'], 'attributes' => ['game_id' => 1, 'status' => 'PLAYING', 'owned' => true]],
+        ], jsonApiHeaders())
+        ->assertStatus(409);
+});

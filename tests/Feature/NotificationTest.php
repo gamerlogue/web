@@ -194,3 +194,22 @@ test('earning a badge notifies the user who earned it', function () {
     expect(notificationsOf($user))->toBe([['type' => 'badge_earned', 'actor' => ['id' => $user->id, 'nickname' => 'me', 'picture' => 'https://example.test/p.png'],
         'subject_type' => null, 'subject_id' => null, 'badge' => 'first_review']]);
 });
+
+test('updating a comment reaction updates its notification emoji', function () {
+    $author = User::factory()->create();
+    $fan = User::factory()->create(['nickname' => 'fan', 'picture' => 'https://example.test/fan.png']);
+    $entry = LibraryEntry::create(['user_id' => $author->id, 'game_id' => 10, 'status' => LibraryEntryStatus::Completed, 'owned' => true, 'review' => 'Good']);
+    $commentId = (int) actingAsNative($author)->postJson('/api/comments', [
+        'data' => ['type' => 'Comment', 'attributes' => ['commentable_type' => 'library_entry', 'commentable_id' => $entry->id, 'comment' => 'Hi']],
+    ], jsonApiHeaders())->assertCreated()->json('data.id');
+
+    $reactionId = (int) actingAsNative($fan)->postJson('/api/reactions', [
+        'data' => ['type' => 'Reaction', 'attributes' => ['reactable_type' => 'comment', 'reactable_id' => $commentId, 'type' => '🔥']],
+    ], jsonApiHeaders())->assertCreated()->json('data.id');
+
+    actingAsNative($fan)->patchJson("/api/reactions/{$reactionId}", [
+        'data' => ['type' => 'Reaction', 'id' => (string) $reactionId, 'attributes' => ['type' => '❤️']],
+    ], jsonApiHeaders())->assertOk();
+
+    expect(notificationsOf($author)[0]['reaction'] ?? null)->toBe('❤️');
+});

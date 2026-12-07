@@ -27,10 +27,12 @@ readonly class JsonApiResourceTypeDenormalizer implements DenormalizerInterface,
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $operation = $context['operation'] ?? null;
-        $requestedType = $data['data']['type'] ?? null;
+        $requestedType = is_array($data) && is_array($data['data'] ?? null) ? ($data['data']['type'] ?? null) : null;
 
         if ($operation instanceof Operation && $requestedType !== null && $requestedType !== $operation->getShortName()) {
-            throw new ConflictHttpException("The resource type [$requestedType] does not match the endpoint's [{$operation->getShortName()}].");
+            $label = is_string($requestedType) ? " [$requestedType]" : '';
+
+            throw new ConflictHttpException("The resource type{$label} does not match the endpoint's [{$operation->getShortName()}].");
         }
 
         return $this->decorated->denormalize($data, $type, $format, $context);
