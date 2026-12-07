@@ -42,7 +42,7 @@ jobs:
   stylelint:
     uses: maicol07/actions/.github/workflows/js.yml@v2
     with:
-      run: bunx --bun stylelint "resources/**/*.{scss,vue}"
+      run: bunx --bun stylelint "resources/**/*.scss"
 
   release:
     needs: [security, tests, eslint, stylelint]

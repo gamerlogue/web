@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\AssetLinksController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\SanctumTokenController;
@@ -10,7 +11,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', static fn (): string => 'OK');
+Route::view('/', 'landing')->name('landing');
+Route::get('/download/{platform}', AppDownloadController::class)->name('download');
 
 /*
  * GET, so a native client can open it in a Custom Tab or system browser: a POST is not

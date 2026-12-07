@@ -216,7 +216,7 @@ RUN mkdir -p storage/framework/{sessions,views,cache,testing} storage/logs boots
 
 # Every artisan call below boots the application, and API Platform derives its routes from the
 # Eloquent metadata it reads from the database: with no schema the item operations lose their {id},
-# so package discovery and the generated Wayfinder routes would both be wrong. A throwaway sqlite
+# so package discovery would be wrong. A throwaway sqlite
 # database provides that schema, and the metadata dump carries it into the image so the running
 # workers do not introspect the real database on every boot.
 # DB_CONNECTION is scoped to these build-time Artisan calls so the runtime image can read it from
@@ -226,7 +226,6 @@ RUN export DB_CONNECTION=sqlite \
     && php artisan migrate --force \
     && php artisan package:discover --ansi \
     && php artisan vendor:publish --tag=api-platform-assets --force --no-interaction \
-    && php artisan wayfinder:generate --path=resources/ts \
     && php artisan api-platform:metadata:dump \
     && rm database/database.sqlite
 
@@ -240,12 +239,7 @@ COPY --link package.json bun.lock bunfig.toml ./
 # Optimization: Use BuildKit cache mount for Bun cache
 RUN --mount=type=cache,id=bun,target=/root/.bun/install/cache bun install --frozen-lockfile
 
-COPY --link --parents resources lang vite.config.ts tsconfig.json ./
-# Copy only necessary files for frontend build from PHP stage
-COPY --from=prod-base --link /var/www/html/resources/ts/actions  ./resources/ts/actions
-COPY --from=prod-base --link /var/www/html/resources/ts/routes  ./resources/ts/routes
-COPY --from=prod-base --link /var/www/html/resources/ts/wayfinder  ./resources/ts/wayfinder
-COPY --from=prod-base --link /var/www/html/vendor/emargareten/inertia-modal  ./vendor/emargareten/inertia-modal
+COPY --link --parents resources vite.config.ts tsconfig.json ./
 
 RUN bun run build
 

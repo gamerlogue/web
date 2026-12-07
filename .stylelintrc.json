@@ -1,8 +1,7 @@
 {
   "extends": [
     "stylelint-config-standard-scss",
-    "stylelint-config-clean-order",
-    "stylelint-config-html"
+    "stylelint-config-clean-order"
   ],
   "rules": {
     "selector-type-no-unknown": null,
