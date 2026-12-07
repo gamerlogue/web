@@ -45,13 +45,6 @@ $narrow: 560px;
   }
 }
 
-/* Registered so it interpolates: the buttons' corner radius springs on hover. */
-@property --shape {
-  inherits: true;
-  initial-value: 28px;
-  syntax: '<length>';
-}
-
 @property --gauge {
   inherits: false;
   initial-value: 0deg;
@@ -796,7 +789,7 @@ md-gb-chip::part(chip) {
     flex: 0 0 auto;
   }
 
-  &[aria-current="true"] {
+  &[aria-current="page"] {
     font-weight: 700;
     color: var(--md-sys-color-on-surface);
   }
@@ -813,7 +806,7 @@ md-gb-chip::part(chip) {
 
   transition: width .45s $spring, background-color .3s;
 
-  [aria-current="true"] > & {
+  [aria-current="page"] > & {
     width: 52px;
     color: var(--md-sys-color-on-secondary-container);
     background: var(--md-sys-color-secondary-container);
@@ -821,11 +814,11 @@ md-gb-chip::part(chip) {
 }
 
 .when-current,
-[aria-current="true"] .when-idle {
+[aria-current="page"] .when-idle {
   display: none;
 }
 
-[aria-current="true"] .when-current {
+[aria-current="page"] .when-current {
   display: block;
 }
 
@@ -2424,5 +2417,12 @@ md-gb-chip::part(chip) {
   .cover-card:active {
     transform: none;
     scale: none;
+  }
+
+  .device,
+  .gauge,
+  .app-gauge,
+  .app-nav-indicator {
+    transition: none;
   }
 }

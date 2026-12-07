@@ -39,7 +39,10 @@ function singleChoice(attribute: string, onPick: (value: string) => void): (valu
       // Also skips the menu item's own close, so it is done here.
       event.preventDefault();
       option.closest('md-gb-menu')?.hidePopover();
-      const value = option.getAttribute(attribute)!;
+      const value = option.getAttribute(attribute);
+      if (value === null) {
+        return;
+      }
       select(value);
       onPick(value);
     });
@@ -49,7 +52,11 @@ function singleChoice(attribute: string, onPick: (value: string) => void): (valu
 
 /* Header menus: popovers anchored to the button that opens them. */
 for (const trigger of document.querySelectorAll<HTMLElement>('[data-menu-trigger]')) {
-  const popup = document.querySelector<HTMLElement>(`#${trigger.dataset.menuTrigger}`)!;
+  const menuId = trigger.dataset.menuTrigger;
+  const popup = menuId !== undefined && menuId !== '' ? document.getElementById(menuId) : null;
+  if (!popup) {
+    continue;
+  }
   /*
    * Light dismiss closes the menu on pointerdown, before the click: without remembering it, a
    * click on the button meant to close the menu would open it again.
@@ -74,14 +81,19 @@ for (const trigger of document.querySelectorAll<HTMLElement>('[data-menu-trigger
 /* Desktop downloads: menu items are not links, so they navigate on their own. */
 for (const item of document.querySelectorAll<HTMLElement>('[data-href]')) {
   item.addEventListener('click', () => {
-    location.assign(item.dataset.href!);
+    const href = item.dataset.href;
+    if (href !== undefined && href !== '') {
+      location.assign(href);
+    }
   });
 }
 
 /* Theme: "system" removes the attribute, so the prefers-color-scheme media query decides. */
-const themeTrigger = document.querySelector<HTMLElement>('[data-theme-trigger]')!;
+const themeTrigger = document.querySelector<HTMLElement>('[data-theme-trigger]');
 const selectTheme = singleChoice('data-theme-option', (theme) => {
-  themeTrigger.dataset.current = theme;
+  if (themeTrigger) {
+    themeTrigger.dataset.current = theme;
+  }
   if (theme === 'system') {
     delete document.documentElement.dataset.theme;
   } else {
@@ -93,46 +105,71 @@ const selectTheme = singleChoice('data-theme-option', (theme) => {
     // Storage blocked (private mode): the choice lasts for this page only.
   }
 });
-themeTrigger.dataset.current = document.documentElement.dataset.theme ?? 'system';
-selectTheme(themeTrigger.dataset.current);
+const initialTheme = document.documentElement.dataset.theme ?? 'system';
+if (themeTrigger) {
+  themeTrigger.dataset.current = initialTheme;
+}
+selectTheme(initialTheme);
 
 /* Language: stored in the session by the existing endpoint, then the page renders again. */
-async function changeLocale(locale: string): Promise<void> {
-  const response = await fetch(document.body.dataset.localeUrl!, {
-    method: 'PATCH',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')!.content
-    },
-    body: JSON.stringify({locale})
-  });
-  if (!response.ok) {
-    throw new Error(`Locale update failed with status ${response.status}`);
-  }
-  location.reload();
-}
+const currentLocale = document.documentElement.lang.split('-')[0] || 'en';
+let localeInFlight = false;
 
-singleChoice('data-locale-option', (locale) => {
+const selectLocale = singleChoice('data-locale-option', (locale) => {
+  if (localeInFlight || locale === currentLocale) {
+    selectLocale(currentLocale);
+    return;
+  }
   void changeLocale(locale);
 });
 
+async function changeLocale(locale: string): Promise<void> {
+  const url = document.body.dataset.localeUrl;
+  const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+  if (url === undefined || url === '' || csrfToken === undefined || csrfToken === '') {
+    selectLocale(currentLocale);
+    return;
+  }
+  localeInFlight = true;
+  try {
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': csrfToken
+      },
+      body: JSON.stringify({locale})
+    });
+    if (!response.ok) {
+      throw new Error(`Locale update failed with status ${response.status}`);
+    }
+    location.reload();
+  } catch {
+    localeInFlight = false;
+    selectLocale(currentLocale);
+  }
+}
+
 /* Mobile menu: a modal <dialog> gives focus trapping and Escape for free. */
-const menu = document.querySelector<HTMLDialogElement>('#menu')!;
-document.querySelector('[data-menu-open]')!.addEventListener('click', () => {
-  menu.showModal();
-});
-for (const closer of menu.querySelectorAll('[data-menu-close]')) {
-  closer.addEventListener('click', () => {
-    menu.close();
+const menu = document.querySelector<HTMLDialogElement>('#menu');
+const menuOpen = document.querySelector<HTMLElement>('[data-menu-open]');
+if (menu && menuOpen) {
+  menuOpen.addEventListener('click', () => {
+    menu.showModal();
+  });
+  for (const closer of menu.querySelectorAll('[data-menu-close]')) {
+    closer.addEventListener('click', () => {
+      menu.close();
+    });
+  }
+  menu.addEventListener('click', (event) => {
+    // A click on the dialog element itself lands on its ::backdrop.
+    if (event.target === menu) {
+      menu.close();
+    }
   });
 }
-menu.addEventListener('click', (event) => {
-  // A click on the dialog element itself lands on its ::backdrop.
-  if (event.target === menu) {
-    menu.close();
-  }
-});
 
 /* Scroll reveal: an observer rather than view timelines, which Firefox and Safari lack. */
 const revealer = new IntersectionObserver((entries) => {
@@ -173,71 +210,124 @@ for (const section of document.querySelectorAll('main > section[id]')) {
 }
 
 /* Hero device mockup. */
-const device = document.querySelector<HTMLElement>('.device')!;
-const autoplay = document.querySelector<HTMLElement>('[data-autoplay]')!;
-const gameCards = [...device.querySelectorAll<HTMLElement>('[data-game]')];
-const gameScreen = device.querySelector<HTMLElement>('[data-for="game"]')!;
-let timer: number | undefined;
+const device = document.querySelector<HTMLElement>('.device');
+const autoplay = document.querySelector<HTMLElement>('[data-autoplay]');
+const gameScreen = device?.querySelector<HTMLElement>('[data-for="game"]') ?? null;
 
-const selectScreenChip = singleChoice('data-screen-option', (screen) => {
-  showScreen(screen as Screen);
-  setAutoplay(false);
-});
+if (device && autoplay && gameScreen) {
+  const deviceElement = device;
+  const autoplayElement = autoplay;
+  const gameScreenElement = gameScreen;
+  const gameCards = [...deviceElement.querySelectorAll<HTMLElement>('[data-game]')];
+  let timer: number | undefined;
+  let userPlaying = !reducedMotion;
+  let pointerOrFocusInside = false;
 
-function showScreen(screen: Screen): void {
-  device.dataset.screen = screen;
-  selectScreenChip(screen);
-  const navTarget = screen === 'game' ? 'library' : screen;
-  for (const button of device.querySelectorAll<HTMLElement>('.app-nav [data-go]')) {
-    button.setAttribute('aria-current', String(button.dataset.go === navTarget));
-  }
-}
+  const isScreen = (value: string | undefined): value is Screen =>
+    value !== undefined && (SCREENS as readonly string[]).includes(value);
 
-function setAutoplay(playing: boolean): void {
-  autoplay.dataset.playing = String(playing);
-  autoplay.ariaLabel = playing ? autoplay.dataset.labelPause! : autoplay.dataset.labelPlay!;
-  clearInterval(timer);
-  if (playing) {
-    timer = window.setInterval(() => {
-      const current = SCREENS.indexOf(device.dataset.screen as Screen);
-      showScreen(SCREENS[(current + 1) % SCREENS.length]);
-    }, ROTATION_MS);
-  }
-}
-
-singleChoice('data-device-option', (value) => {
-  device.dataset.device = value;
-});
-
-autoplay.addEventListener('click', () => {
-  setAutoplay(autoplay.dataset.playing !== 'true');
-});
-
-for (const button of device.querySelectorAll<HTMLElement>('[data-go]')) {
-  button.addEventListener('click', () => {
-    showScreen(button.dataset.go as Screen);
+  const selectScreenChip = singleChoice('data-screen-option', (screen) => {
+    if (!isScreen(screen)) {
+      return;
+    }
+    showScreen(screen);
     setAutoplay(false);
   });
-}
 
-for (const card of gameCards) {
-  card.addEventListener('click', () => {
-    for (const other of gameCards) {
-      other.setAttribute('aria-pressed', String(other === card));
+  function showScreen(screen: Screen): void {
+    deviceElement.dataset.screen = screen;
+    selectScreenChip(screen);
+    const navTarget = screen === 'game' ? 'library' : screen;
+    for (const button of deviceElement.querySelectorAll<HTMLElement>('.app-nav [data-go]')) {
+      if (button.dataset.go === navTarget) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
     }
-    gameScreen.style.setProperty('--cover', card.style.getPropertyValue('--cover'));
-    for (const field of ['title', 'meta', 'platforms'] as const) {
-      gameScreen.querySelector(`[data-field="${field}"]`)!.textContent = card.dataset[field] ?? '';
+  }
+
+  function syncTimer(): void {
+    clearInterval(timer);
+    timer = undefined;
+    if (userPlaying && !document.hidden && !pointerOrFocusInside) {
+      timer = window.setInterval(() => {
+        const current = SCREENS.indexOf(deviceElement.dataset.screen as Screen);
+        showScreen(SCREENS[(current + 1) % SCREENS.length]);
+      }, ROTATION_MS);
     }
-    const scores = card.dataset.scores!.split(',');
-    for (const [index, gauge] of gameScreen.querySelectorAll<HTMLElement>('.app-gauge').entries()) {
-      gauge.style.setProperty('--to', `${Number(scores[index]) * 3.6}deg`);
-      gauge.querySelector('[data-score]')!.textContent = scores[index];
-    }
-    showScreen('game');
-    setAutoplay(false);
+  }
+
+  function setAutoplay(playing: boolean): void {
+    userPlaying = playing;
+    autoplayElement.dataset.playing = String(playing);
+    autoplayElement.ariaLabel = (playing ? autoplayElement.dataset.labelPause : autoplayElement.dataset.labelPlay) ?? '';
+    syncTimer();
+  }
+
+  document.addEventListener('visibilitychange', syncTimer);
+  deviceElement.addEventListener('pointerenter', () => {
+    pointerOrFocusInside = true;
+    syncTimer();
   });
-}
+  deviceElement.addEventListener('pointerleave', () => {
+    pointerOrFocusInside = false;
+    syncTimer();
+  });
+  deviceElement.addEventListener('focusin', () => {
+    pointerOrFocusInside = true;
+    syncTimer();
+  });
+  deviceElement.addEventListener('focusout', (event) => {
+    if (!deviceElement.contains(event.relatedTarget as Node | null)) {
+      pointerOrFocusInside = false;
+      syncTimer();
+    }
+  });
 
-showScreen('library');
-setAutoplay(!reducedMotion);
+  singleChoice('data-device-option', (value) => {
+    deviceElement.dataset.device = value;
+  });
+
+  autoplayElement.addEventListener('click', () => {
+    setAutoplay(!userPlaying);
+  });
+
+  for (const button of deviceElement.querySelectorAll<HTMLElement>('[data-go]')) {
+    button.addEventListener('click', () => {
+      if (isScreen(button.dataset.go)) {
+        showScreen(button.dataset.go);
+        setAutoplay(false);
+      }
+    });
+  }
+
+  for (const card of gameCards) {
+    card.addEventListener('click', () => {
+      for (const other of gameCards) {
+        other.setAttribute('aria-pressed', String(other === card));
+      }
+      gameScreenElement.style.setProperty('--cover', card.style.getPropertyValue('--cover'));
+      for (const field of ['title', 'meta', 'platforms'] as const) {
+        const target = gameScreenElement.querySelector(`[data-field="${field}"]`);
+        if (target) {
+          target.textContent = card.dataset[field] ?? '';
+        }
+      }
+      const scores = (card.dataset.scores ?? '').split(',');
+      for (const [index, gauge] of gameScreenElement.querySelectorAll<HTMLElement>('.app-gauge').entries()) {
+        const value = scores[index] ?? '0';
+        gauge.style.setProperty('--to', `${Number(value) * 3.6}deg`);
+        const scoreElement = gauge.querySelector('[data-score]');
+        if (scoreElement) {
+          scoreElement.textContent = value;
+        }
+      }
+      showScreen('game');
+      setAutoplay(false);
+    });
+  }
+
+  showScreen('library');
+  setAutoplay(!reducedMotion);
+}

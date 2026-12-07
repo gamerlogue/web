@@ -93,12 +93,6 @@ return [
         'back' => 'Indietro',
         'ratings' => 'Valutazioni',
         'scores' => ['Critica IGDB', 'Metacritic', 'Gamerlogue'],
-        'toolbar' => [
-            'wishlist' => 'Lista desideri',
-            'playing' => 'In gioco',
-            'add_to_list' => 'Aggiungi a una lista',
-            'edit' => 'Modifica',
-        ],
         'calendar_month' => 'Dicembre 2026',
         'calendar' => [
             ['weekday' => 'Oggi', 'short' => 'GIO', 'day' => '10', 'games' => ['Neon Harbor']],

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Blade;
+
 it('renders the landing page in Italian', function (): void {
     $this->get('/', ['Accept-Language' => 'it-IT,it;q=0.9'])
         ->assertOk()
@@ -76,4 +78,20 @@ it('labels every icon-only button', function (): void {
 
     expect($buttons[0])->not->toBeEmpty()
         ->each->toContain('aria-label="');
+});
+
+it('falls back safely when rendering the flag component for regional or unknown locales', function (string $locale): void {
+    $rendered = Blade::render('<x-landing.flag :locale="$locale" />', ['locale' => $locale]);
+
+    expect($rendered)->toContain('<svg')
+        ->and($rendered)->toContain('aria-hidden="true"');
+})->with(['en_US', 'it-IT', 'fr']);
+
+it('adds rel="noopener noreferrer" to every target="_blank" link', function (): void {
+    $html = $this->get('/')->getContent();
+
+    preg_match_all('/<[^>]+target="_blank"[^>]*>/', $html, $links);
+
+    expect($links[0])->not->toBeEmpty()
+        ->each->toContain('rel="noopener noreferrer"');
 });
