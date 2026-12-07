@@ -26,6 +26,7 @@ export default defineConfig({
   plugins: [
     laravel({
       input: ['resources/scss/landing.scss', 'resources/ts/landing.ts'],
+      assets: ['resources/images/**'],
       refresh: true,
       fonts: [
         // Bunny serves static instances only: no width axis, so the landing's headings get weight, not stretch.
