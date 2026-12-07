@@ -39,8 +39,8 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
     operations: [
         // Only the collection requires the target: on the class they would apply to every operation.
         new GetCollection(order: ['created_at' => 'ASC', 'id' => 'ASC'], parameters: [
-            'filter[commentable_type]' => new QueryParameter(description: 'Required: library_entry, list, or comment for the replies of a comment', required: true, constraints: ['in:library_entry,list,comment']),
-            'filter[commentable_id]' => new QueryParameter(description: 'Required: the id of what is commented', required: true, constraints: ['integer', 'min:1']),
+            'filter[commentable_type]' => new QueryParameter(description: 'Required: library_entry, list, or comment for the replies of a comment', required: true, constraints: ['required', 'in:library_entry,list,comment']),
+            'filter[commentable_id]' => new QueryParameter(description: 'Required: the id of what is commented', required: true, constraints: ['required', 'integer', 'min:1']),
             'sort' => new QueryParameter(filter: SortFilter::class, description: 'Only "created_at", the default', properties: ['created_at']),
         ]),
         new Get,
