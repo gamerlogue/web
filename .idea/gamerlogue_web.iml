@@ -11,7 +11,6 @@
       <excludeFolder url="file://$MODULE_DIR$/storage/app" />
       <excludeFolder url="file://$MODULE_DIR$/storage/framework" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/amirami/localizator" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/archtechx/enums" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/brick/math" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/carbonphp/carbon-doctrine-types" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/composer" />
@@ -20,11 +19,8 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/inflector" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/lexer" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/doctrine/sql-formatter" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/dragon-code/contracts" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/dragon-code/support" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/dragonmantank/cron-expression" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/egulias/email-validator" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/emargareten/inertia-modal" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/fakerphp/faker" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/filp/whoops" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/fruitcake/php-cors" />
@@ -34,14 +30,10 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/guzzlehttp/psr7" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/guzzlehttp/uri-template" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/hamcrest/hamcrest-php" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/inertiajs/inertia-laravel" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laminas/laminas-diactoros" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/config" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/locale-list" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/locales" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/native-country-names" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/native-currency-names" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/native-locale-names" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/framework" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/octane" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/prompts" />
@@ -49,7 +41,6 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/serializable-closure" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/telescope" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/tinker" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/wayfinder" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/league/commonmark" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/league/config" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/league/flysystem" />
@@ -203,7 +194,6 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/phpstan/phpstan" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/mariusgelez/igdb-laravel" />
       <excludeFolder url="file://$MODULE_DIR$/storage/debugbar" />
-      <excludeFolder url="file://$MODULE_DIR$/vendor/fumeapp/modeltyper" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/agent-detector" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/pao" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/sebastian/file-filter" />
@@ -248,6 +238,27 @@
       <excludeFolder url="file://$MODULE_DIR$/vendor/symfony/var-exporter" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/web-token/jwt-rsa15" />
       <excludeFolder url="file://$MODULE_DIR$/vendor/web-token/jwt-unsecured" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/brick/varexporter" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/exceptions" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/filesystem" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/library" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel-lang/locale-names" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/clue/redis-protocol" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/clue/redis-react" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/evenement/evenement" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/laravel/reverb" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/pusher/pusher-php-server" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/ratchet/rfc6455" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/cache" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/dns" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/event-loop" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/promise" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/promise-timer" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/socket" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/react/stream" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/blade-ui-kit/blade-icons" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/outhebox/blade-flags" />
+      <excludeFolder url="file://$MODULE_DIR$/vendor/richarddobron/blade-google-material-symbols-500" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
