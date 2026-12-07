@@ -16,6 +16,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use App\Exceptions\ApiDomainException;
 use App\Http\Requests\CommentRequest;
 use App\Models\Concerns\HasInteractions;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\CommentObserver;
 use BeyondCode\Comments\Comment as PackageComment;
 use Blaspsoft\Blasp\Facades\Blasp;
@@ -68,14 +69,15 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 class Comment extends PackageComment
 {
     use HasInteractions;
+    use OwnedByAuthenticatedUser;
 
     protected $hidden = ['id', 'is_approved'];
 
     protected $fillable = ['commentable_type', 'commentable_id', 'comment', 'spoiler'];
 
     /**
-     * The author is the caller (see LibraryEntry). Nothing waits for approval, and the text is
-     * stored with its profanity masked, in Italian and English.
+     * Nothing waits for approval, and the text is stored with its profanity masked, in Italian and
+     * English.
      *
      * Deleting a comment deletes its replies one by one, so that their own replies, reactions and
      * notifications go too.
@@ -83,9 +85,6 @@ class Comment extends PackageComment
     protected static function booted(): void
     {
         static::creating(static function (self $comment): void {
-            if (auth()->check()) {
-                $comment->user_id = auth()->id();
-            }
             $comment->is_approved = true;
         });
         static::saving(static function (self $comment): void {

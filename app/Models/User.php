@@ -16,7 +16,6 @@ use App\Exceptions\ApiDomainException;
 use App\Http\Requests\UserFormRequest;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -32,8 +31,6 @@ use Maicol07\OIDCClient\Models\Traits\LogsInWithOidc;
 use Maicol07\OpenIDConnect\UserInfo;
 use Overtrue\LaravelFollow\Traits\Followable;
 use Overtrue\LaravelFollow\Traits\Follower;
-use Soved\Laravel\Gdpr\Contracts\Portable as PortableContract;
-use Soved\Laravel\Gdpr\Portable;
 use Symfony\Component\TypeInfo\Type\BuiltinType;
 use Symfony\Component\TypeInfo\TypeIdentifier;
 
@@ -72,10 +69,10 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 #[ApiProperty(property: 'not_approved_followers', readable: false, writable: false)]
 // Whom a user blocked is theirs only, read through /blocks.
 #[ApiProperty(property: 'blocks', readable: false, writable: false)]
-class User extends Authenticatable implements MustVerifyEmail, PortableContract
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use Followable, Follower, HasApiTokens, HasFactory, HasUuids, LogsInWithOidc, Notifiable, Portable, SoftDeletes;
+    use Followable, Follower, HasApiTokens, HasFactory, HasUuids, LogsInWithOidc, Notifiable, SoftDeletes;
 
     /**
      * Declared as properties rather than through the #[Fillable] and #[Hidden] attributes: those
@@ -108,20 +105,6 @@ class User extends Authenticatable implements MustVerifyEmail, PortableContract
 
     /** @var array<string, mixed> */
     protected $attributes = ['visibility' => 'public', 'platforms_ids' => '[]'];
-
-    /**
-     * The relations to include in the downloadable data.
-     *
-     * @var string[]
-     */
-    protected array $gdprWith = ['actions'];
-
-    /**
-     * The attributes that should be hidden for the downloadable data.
-     *
-     * @var string[]
-     */
-    protected array $gdprHidden = ['password', 'remember_token'];
 
     /**
      * Get the attributes that should be cast.
@@ -231,8 +214,12 @@ class User extends Authenticatable implements MustVerifyEmail, PortableContract
      */
     public function blockedUserIds(): array
     {
-        return $this->blockedUserIds ??= UserBlock::where('user_id', $this->id)->pluck('blocked_id')
-            ->merge(UserBlock::where('blocked_id', $this->id)->pluck('user_id'))
+        /** @var list<string> */
+        return $this->blockedUserIds ??= UserBlock::query()
+            ->where('user_id', $this->id)
+            ->orWhere('blocked_id', $this->id)
+            ->selectRaw('CASE WHEN user_id = ? THEN blocked_id ELSE user_id END AS other_id', [$this->id])
+            ->pluck('other_id')
             ->values()
             ->all();
     }

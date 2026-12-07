@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Post;
 use App\Enums\ReportReason;
 use App\Http\Requests\ReportRequest;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -30,6 +31,8 @@ use Illuminate\Database\Eloquent\Model;
 #[ApiProperty(property: 'user_id', writable: false)]
 class Report extends Model
 {
+    use OwnedByAuthenticatedUser;
+
     /**
      * Reportable types and the model each one names.
      *
@@ -45,18 +48,6 @@ class Report extends Model
     protected $hidden = ['id'];
 
     protected $fillable = ['reportable_type', 'reportable_id', 'reason', 'note'];
-
-    /**
-     * The reporter is the caller, never taken from the payload; see LibraryEntry.
-     */
-    protected static function booted(): void
-    {
-        static::creating(static function (self $report): void {
-            if (auth()->check()) {
-                $report->user_id = auth()->id();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

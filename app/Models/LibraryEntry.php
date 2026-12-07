@@ -17,6 +17,7 @@ use App\Enums\LibraryEntryStatus;
 use App\Http\Middleware\LibraryImport;
 use App\Http\Requests\LibraryEntryFormRequest;
 use App\Models\Concerns\HasLikesAndComments;
+use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\LibraryEntryObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -86,6 +87,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 class LibraryEntry extends Model
 {
     use HasLikesAndComments;
+    use OwnedByAuthenticatedUser;
 
     private const string STATS_VERSION_KEY = 'profile_stats_version:';
 
@@ -111,20 +113,8 @@ class LibraryEntry extends Model
     /** @var array<string, mixed> */
     protected $attributes = ['review_spoiler' => false];
 
-    /**
-     * The owner cannot be taken from the request body: API Platform persists the deserialized
-     * payload, not the validated data, so a FormRequest can reject a foreign owner but never
-     * replace it. Assigning it here covers every write that happens for an authenticated user,
-     * while leaving factories, seeders and console commands free to set it explicitly.
-     */
     protected static function booted(): void
     {
-        static::creating(static function (self $entry): void {
-            if (auth()->check()) {
-                $entry->user_id = auth()->id();
-            }
-        });
-
         // Null and empty both mean "no review", so moving between them is not an edit.
         static::saving(static function (self $entry): void {
             if ((string) $entry->review !== (string) $entry->getOriginal('review')) {
@@ -179,7 +169,6 @@ class LibraryEntry extends Model
             'end_date' => 'date',
             'played_time' => 'int',
             'rating' => 'float',
-            'rating_details' => 'array',
             'status' => LibraryEntryStatus::class,
             'completion_status' => LibraryEntryCompletionStatus::class,
         ];

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "031f1555243e364d1369ec764629a228",
+    "content-hash": "940f701157266f1fedbe50f41ea19135",
     "packages": [
         {
             "name": "api-platform/documentation",
@@ -9298,63 +9298,6 @@
             ],
             "time": "2026-05-07T15:30:40+00:00",
             "published-time": "2026-05-23T06:13:49+00:00"
-        },
-        {
-            "name": "soved/laravel-gdpr",
-            "version": "v1.10.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/sander3/laravel-gdpr.git",
-                "reference": "9fbce701e2299c4bf856608bfb2b289d67fc86c9"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/sander3/laravel-gdpr/zipball/9fbce701e2299c4bf856608bfb2b289d67fc86c9",
-                "reference": "9fbce701e2299c4bf856608bfb2b289d67fc86c9",
-                "shasum": ""
-            },
-            "require": {
-                "laravel/framework": "~5.5|~6.0|~7.0|~8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
-                "php": ">=7.0.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Soved\\Laravel\\Gdpr\\GdprServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Soved\\Laravel\\Gdpr\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Sander de Vos",
-                    "email": "sander@tutanota.de"
-                }
-            ],
-            "description": "GDPR compliance with ease",
-            "keywords": [
-                "data-portability",
-                "data-retention",
-                "encryption",
-                "gdpr",
-                "laravel",
-                "soved"
-            ],
-            "support": {
-                "issues": "https://github.com/sander3/laravel-gdpr/issues",
-                "source": "https://github.com/sander3/laravel-gdpr/tree/v1.10.0"
-            },
-            "time": "2026-03-01T14:01:48+00:00",
-            "published-time": "2026-03-01T14:02:52+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
