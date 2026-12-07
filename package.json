@@ -8,18 +8,18 @@
   },
   "devDependencies": {
     "@maicol07/eslint-config": "3.1.3",
-    "@types/node": "^26.6.7",
+    "@types/node": "^26.6.11",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "eslint": "^10.15.0",
-    "fontaine": "^1.0.3",
+    "eslint": "^10.16.0",
+    "fontaine": "^1.1.0",
     "laravel-vite-plugin": "^3.2.1",
     "sass-embedded": "^1.108.2",
-    "stylelint": "^18.1.0",
+    "stylelint": "^18.2.0",
     "stylelint-config-clean-order": "^10.0.0",
     "stylelint-config-standard": "^41.1.0",
     "stylelint-config-standard-scss": "^18.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   },
   "dependencies": {
     "@material/web": "npm:@maicol07/material-web@^2.5.2",
