@@ -29,7 +29,12 @@ Route::get('/sanctum/token', [SanctumTokenController::class, 'issue'])
  * build before assetlinks is published, or a desktop browser. Without it the user meets a 404
  * holding an authorization code, at the exact moment something has already gone wrong.
  */
-Route::view('/auth/callback', 'auth-callback')->name('native.callback');
+Route::get('/auth/callback', static fn (): Response => response()->view('auth-callback')->withHeaders([
+    'Cache-Control' => 'no-store, private',
+    'Referrer-Policy' => 'no-referrer',
+    'X-Frame-Options' => 'DENY',
+    'Content-Security-Policy' => "frame-ancestors 'none'",
+]))->name('native.callback');
 
 /*
  * Digital Asset Links for the Android App Link. Public and unauthenticated by definition: Android

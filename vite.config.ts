@@ -31,7 +31,7 @@ export default defineConfig({
       fonts: [
         // Bunny serves static instances only: no width axis, so the landing's headings get weight, not stretch.
         bunny('Google Sans Flex', {
-          weights: [400, 500, 700, 900],
+          weights: [400, 500, 600, 700, 800, 900],
           preload: [{weight: 400}, {weight: 900}]
         })
       ]

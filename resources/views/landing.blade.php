@@ -1,7 +1,7 @@
 @php
     $github = 'https://github.com/gamerlogue/app';
     $issues = $github.'/issues';
-    $webApp = 'https://app.gamerlogue.maicol07.it';
+    $webApp = (string) config('app.web_app_url');
     $logo = Vite::asset('resources/images/gamerlogue.webp');
     $locale = str_replace('_', '-', app()->getLocale());
     $screens = ['library', 'game', 'calendar', 'profile'];
@@ -9,6 +9,7 @@
     $locales = ['it', 'en'];
     $navItems = ['discover', 'library', 'calendar', 'profile'];
     $shapes = ['sunny', 'flower', 'cookie'];
+    $featureRadii = ['40px', '40px 40px 16px 40px', '40px', '16px 40px 40px 40px'];
     /** Material Symbols for the values the page loops over. */
     $icons = [
         'system' => 'computer', 'light' => 'light_mode', 'dark' => 'dark_mode',
@@ -68,7 +69,7 @@
             <md-gb-button color="text" href="#ios">{{ __('landing.nav.ios') }}</md-gb-button>
         </nav>
         <div class="header-actions">
-            <md-gb-button color="tonal" size="sm" class="hide-compact" data-menu-trigger="language-menu" aria-haspopup="menu" aria-label="{{ __('landing.language.label') }}: {{ __("landing.language.$locale") }}">
+            <md-gb-button color="tonal" size="sm" class="hide-compact" data-menu-trigger="language-menu" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" aria-label="{{ __('landing.language.label') }}: {{ __("landing.language.$locale") }}">
                 <x-landing.flag :locale="$locale"/>{{ strtoupper($locale) }}
             </md-gb-button>
             <md-gb-menu id="language-menu" class="popup-menu header-menu">
@@ -80,7 +81,7 @@
                     @endforeach
                 </md-gb-menu-group>
             </md-gb-menu>
-            <md-gb-icon-button color="tonal" size="sm" class="hide-compact" data-menu-trigger="theme-menu" data-theme-trigger aria-haspopup="menu" aria-label="{{ __('landing.theme.label') }}" title="{{ __('landing.theme.label') }}">
+            <md-gb-icon-button color="tonal" size="sm" class="hide-compact" data-menu-trigger="theme-menu" data-theme-trigger aria-haspopup="menu" aria-controls="theme-menu" aria-expanded="false" aria-label="{{ __('landing.theme.label') }}" title="{{ __('landing.theme.label') }}">
                 @foreach($themes as $theme)
                     <x-landing.icon :name="$icons[$theme]" :data-shows="$theme"/>
                 @endforeach
@@ -94,7 +95,7 @@
                     @endforeach
                 </md-gb-menu-group>
             </md-gb-menu>
-            <md-gb-button color="outlined" size="sm" href="{{ $github }}" target="_blank" aria-label="GitHub">
+            <md-gb-button color="outlined" size="sm" href="{{ $github }}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
                 <x-landing.icon name="code"/><span class="hide-narrow">GitHub</span>
             </md-gb-button>
             <md-gb-button color="filled" size="sm" class="hide-compact" href="{{ $webApp }}">{{ __('landing.nav.open_web_app') }}</md-gb-button>
@@ -122,7 +123,7 @@
                 <md-gb-button color="outlined" size="md" href="{{ $webApp }}">{{ __('landing.hero.try_browser') }}</md-gb-button>
             </div>
             <div class="chips rise" style="--delay: .55s">
-                <md-gb-chip color="tonal" href="{{ $github }}" target="_blank">
+                <md-gb-chip color="tonal" href="{{ $github }}" target="_blank" rel="noopener noreferrer">
                     <x-landing.icon slot="icon" name="code" :size="18"/>{{ __('landing.hero.open_source') }}
                 </md-gb-chip>
                 <md-gb-chip color="outlined" href="#privacy">
@@ -155,7 +156,7 @@
             <div class="device pop" data-device="phone" data-screen="library" role="region" aria-label="{{ __('landing.device.preview') }}" style="--delay: .35s">
                 <div class="device-browserbar" aria-hidden="true">
                     <i></i><i></i><i></i>
-                    <span>app.gamerlogue.maicol07.it</span>
+                    <span>{{ parse_url($webApp, PHP_URL_HOST) ?: $webApp }}</span>
                 </div>
                 <div class="device-body">
                     <nav class="app-nav" aria-label="{{ __('landing.device.app_nav') }}">
@@ -188,7 +189,7 @@
                             <div class="app-section">
                                 <div class="app-section-head">
                                     <span class="section-icon">
-                                        <x-landing.shape :name="$shapes[$loop->index]" :spin="false"/>
+                                        <x-landing.shape :name="$shapes[$loop->index % count($shapes)]" :spin="false"/>
                                         <x-landing.icon :name="$icons[$status]" :size="14"/>
                                     </span>
                                     <span class="section-title">{{ __("landing.device.status.$status") }}</span>
@@ -375,7 +376,7 @@
                 </div>
             </md-gb-card>
             @foreach(__('landing.features.small') as $feature)
-                <md-gb-card color="filled" class="card card-small reveal" style="--i: {{ $loop->index }}; --radius: {{ ['40px', '40px 40px 16px 40px', '40px', '16px 40px 40px 40px'][$loop->index] }}">
+                <md-gb-card color="filled" class="card card-small reveal" style="--i: {{ $loop->index }}; --radius: {{ $featureRadii[$loop->index % count($featureRadii)] }}">
                     <span class="kicker">{{ $feature['kicker'] }}</span>
                     <h3 class="title-s">{{ $feature['title'] }}</h3>
                     <p class="muted">{{ $feature['text'] }}</p>
@@ -398,8 +399,8 @@
                 <p class="muted">{{ __('landing.privacy.oss_text') }}</p>
                 <code class="terminal"><span>$</span> git clone {{ $github }}</code>
                 <div class="actions push-end">
-                    <md-gb-button color="filled" size="md" href="{{ $github }}" target="_blank">{{ __('landing.privacy.view_code') }}</md-gb-button>
-                    <md-gb-button color="outlined" size="md" href="{{ $issues }}" target="_blank">{{ __('landing.privacy.contribute') }}</md-gb-button>
+                    <md-gb-button color="filled" size="md" href="{{ $github }}" target="_blank" rel="noopener noreferrer">{{ __('landing.privacy.view_code') }}</md-gb-button>
+                    <md-gb-button color="outlined" size="md" href="{{ $issues }}" target="_blank" rel="noopener noreferrer">{{ __('landing.privacy.contribute') }}</md-gb-button>
                 </div>
             </md-gb-card>
             <md-gb-card color="filled" class="card card-big tone-primary reveal" style="--i: 1; --radius: 20px 56px 56px 56px">
@@ -419,7 +420,7 @@
                     </div>
                     <svg class="flow-line" width="48" height="12" viewBox="0 0 48 12" aria-hidden="true"><path d="M2 6h44"/></svg>
                     <div class="flow-node">
-                        <img src="{{ $logo }}" alt="" width="52" height="52">
+                        <img src="{{ $logo }}" alt="" width="52" height="52" loading="lazy" decoding="async">
                         <strong>{{ __('landing.privacy.flow_app') }}</strong>
                         <small>{{ __('landing.privacy.flow_app_note') }}</small>
                     </div>
@@ -483,7 +484,7 @@
                     <p class="muted grow">{{ __("landing.platforms.{$platform['key']}_text") }}</p>
                     @if($platform['href'] === null)
                         {{-- One build per desktop OS: the button opens a menu of direct downloads. --}}
-                        <md-gb-button color="filled" size="sm" data-menu-trigger="desktop-downloads" aria-haspopup="menu">
+                        <md-gb-button color="filled" size="sm" data-menu-trigger="desktop-downloads" aria-haspopup="menu" aria-controls="desktop-downloads" aria-expanded="false">
                             {{ __('landing.platforms.desktop_cta') }}
                         </md-gb-button>
                         <md-gb-menu id="desktop-downloads" class="popup-menu">
@@ -509,7 +510,7 @@
                 <h2 class="headline">{{ __('landing.ios.title') }}</h2>
                 <p class="lead">{{ __('landing.ios.lead') }}</p>
                 <div class="actions">
-                    <md-gb-button color="filled" size="md" href="{{ $issues }}" target="_blank">{{ __('landing.ios.apply') }}</md-gb-button>
+                    <md-gb-button color="filled" size="md" href="{{ $issues }}" target="_blank" rel="noopener noreferrer">{{ __('landing.ios.apply') }}</md-gb-button>
                     <md-gb-button color="outlined" size="md" href="{{ $webApp }}">{{ __('landing.ios.web_meanwhile') }}</md-gb-button>
                 </div>
             </div>
@@ -534,7 +535,7 @@
             </div>
             <div class="actions">
                 <md-gb-button color="filled" size="md" href="{{ $webApp }}">{{ __('landing.community.create_profile') }}</md-gb-button>
-                <md-gb-button color="elevated" size="md" href="{{ $github }}" target="_blank">{{ __('landing.community.contribute') }}</md-gb-button>
+                <md-gb-button color="elevated" size="md" href="{{ $github }}" target="_blank" rel="noopener noreferrer">{{ __('landing.community.contribute') }}</md-gb-button>
             </div>
         </div>
     </section>
@@ -542,19 +543,19 @@
 
 <footer class="site-footer container">
     <div class="brand brand-small">
-        <img src="{{ $logo }}" alt="" width="32" height="32">
+        <img src="{{ $logo }}" alt="" width="32" height="32" loading="lazy" decoding="async">
         <span>Gamerlogue</span>
         <span class="muted">{{ __('landing.footer.by') }} <a href="https://maicol07.it">maicol07</a></span>
     </div>
     <nav aria-label="{{ __('landing.footer.label') }}">
-        <a href="{{ $github }}" target="_blank">GitHub</a>
+        <a href="{{ $github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
     <span>{{ __('landing.footer.credits') }}</span>
 </footer>
 
 <dialog id="menu" class="menu-sheet" aria-label="{{ __('landing.nav.menu') }}">
     <div class="menu-head">
-        <span class="brand brand-menu"><img src="{{ $logo }}" alt="" width="36" height="36"><span>Gamerlogue</span></span>
+        <span class="brand brand-menu"><img src="{{ $logo }}" alt="" width="36" height="36" loading="lazy" decoding="async"><span>Gamerlogue</span></span>
         <md-gb-icon-button color="tonal" data-menu-close aria-label="{{ __('landing.nav.close_menu') }}">
             <x-landing.icon name="close" :size="22"/>
         </md-gb-icon-button>
@@ -595,7 +596,7 @@
     </div>
     <div class="menu-actions swap" style="--delay: .42s">
         <md-gb-button color="filled" size="md" href="{{ $webApp }}">{{ __('landing.nav.open_web_app') }}</md-gb-button>
-        <md-gb-button color="outlined" size="md" href="{{ $github }}" target="_blank">
+        <md-gb-button color="outlined" size="md" href="{{ $github }}" target="_blank" rel="noopener noreferrer">
             <x-landing.icon name="code"/>GitHub
         </md-gb-button>
     </div>

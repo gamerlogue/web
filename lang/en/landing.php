@@ -93,12 +93,6 @@ return [
         'back' => 'Back',
         'ratings' => 'Ratings',
         'scores' => ['IGDB Critics', 'Metacritic', 'Gamerlogue'],
-        'toolbar' => [
-            'wishlist' => 'Wishlist',
-            'playing' => 'Playing',
-            'add_to_list' => 'Add to a list',
-            'edit' => 'Edit',
-        ],
         'calendar_month' => 'December 2026',
         'calendar' => [
             ['weekday' => 'Today', 'short' => 'THU', 'day' => '10', 'games' => ['Neon Harbor']],

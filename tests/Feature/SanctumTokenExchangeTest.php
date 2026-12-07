@@ -361,3 +361,20 @@ test('an unauthenticated visitor is sent through OIDC and comes back to the same
     expect($intended)->toEqualCanonicalizing(issuePayload())
         ->and($response->headers->get('Location'))->toBe(route('oidc.login'));
 });
+
+test('native auth authorize and callback set no-store, no-referrer and anti-framing headers', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/sanctum/token?' . http_build_query(issuePayload()))
+        ->assertRedirect()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
+        ->assertHeaderContains('Cache-Control', 'no-store');
+
+    $this->get('/auth/callback')
+        ->assertOk()
+        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'")
+        ->assertHeaderContains('Cache-Control', 'no-store');
+});

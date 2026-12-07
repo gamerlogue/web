@@ -82,7 +82,12 @@ class SanctumTokenController
         return redirect()->away((string) Uri::of($redirectUri)->withQuery([
             'code' => $code,
             'state' => $validated['state'],
-        ]));
+        ]))->withHeaders([
+            'Cache-Control' => 'no-store, private',
+            'Referrer-Policy' => 'no-referrer',
+            'X-Frame-Options' => 'DENY',
+            'Content-Security-Policy' => "frame-ancestors 'none'",
+        ]);
     }
 
     public function exchange(Request $request): JsonResponse
