@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     Cache::forget('app_release_assets:v1');
+    Cache::forget('app_release_assets:last:v1');
 });
 
 function fakeRelease(string ...$names): void
@@ -53,6 +54,17 @@ it('falls back to the releases page without the asset or without GitHub', functi
     'asset missing' => [static fn () => fakeRelease('androidApp-beta-release.apk')],
     'GitHub down' => [static fn () => Http::fake(['api.github.com/*' => Http::response(status: 503)])],
 ]);
+
+it('serves the last known release while GitHub is down, retrying once an hour', function (): void {
+    $url = 'https://github.com/gamerlogue/app/releases/download/0.9.0/androidApp-beta-release.apk';
+    Cache::forever('app_release_assets:last:v1', ['androidApp-beta-release.apk' => $url]);
+    Http::fake(['api.github.com/*' => Http::response(status: 503)]);
+
+    $this->get(route('download', 'android'))->assertRedirect($url);
+    $this->get(route('download', 'android'))->assertRedirect($url);
+
+    Http::assertSentCount(1);
+});
 
 it('rejects an unknown platform', function (): void {
     $this->get('/download/ios')->assertNotFound();
