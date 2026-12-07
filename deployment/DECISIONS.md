@@ -110,31 +110,19 @@ Side effect: no automatic reload on `composer.lock` and `.env`, which need manua
 
 ## Build
 
-### No database during the build
-The image does not create a dummy SQLite file, nor run `migrate --force`, nor `optimize:clear`.
+### Throwaway SQLite database during the build
+The `prod-base` stage creates a temporary `database/database.sqlite` file, runs `migrate --force`,
+`package:discover`, `vendor:publish --tag=api-platform-assets`, and `api-platform:metadata:dump`, then
+deletes the SQLite file in the same `RUN` layer.
 
-**Why**: the command that needed a database was `optimize:clear`, not wayfinder. *Verified* by running the
-build commands in the image with no `.env` and no database at all:
+**Why**: API Platform derives its routes from Eloquent metadata read from the database schema; without
+a schema, item operations lose their `{id}` route parameters. Dumping the metadata into the image lets
+production workers boot without introspecting PostgreSQL on every start.
 
-```
-php artisan package:discover   → DONE
-php artisan wayfinder:generate → EXIT=0
-php artisan optimize:clear     → QueryException, EXIT=1
-```
-
-`config/cache.php` uses `env('CACHE_STORE','database')` and `.env` is dockerignored, so during the build
-the store is `database` and `cache:clear` queries the `cache` table. And there was nothing to clear at
-build time anyway: `bootstrap/cache/**/*` is already excluded by `.dockerignore`. What is left is:
-
-```dockerfile
-RUN composer dump-autoload --optimize --apcu --no-dev
-RUN php artisan wayfinder:generate --path=resources/ts
-```
-
-**Consequence**: the build no longer depends on the migrations, so it cannot break because of a
-`fullText()` or an `ALTER` that SQLite does not support, and no dummy database is left in the layers. The
-config/route/view caches are built at boot through `AUTORUN_ENABLED=on`, which is the right place since
-they depend on the runtime environment.
+**Consequence**: migrations must remain SQLite-compatible (guard Postgres-only statements with
+`DB::getDriverName()`), no dummy database file survives into the final layer, and runtime config/route/view
+caches are still built at boot via `AUTORUN_ENABLED=true` on the web container only (`AUTORUN_ENABLED=false`
+on `task`, `horizon`, and `reverb`).
 
 ### `opcache.validate_timestamps` stays at 1, in production too
 **Why**: in Octane worker mode `include`s happen once per worker lifetime, not per request, so the cost is
@@ -193,7 +181,7 @@ file:
 | Vite (`bun dev`) | no colours | ✅ |
 
 `FORCE_COLOR=1` is set as an `ENV` in the Dockerfile's `base` stage, so it covers all three plus the
-services whose `command` runs straight in its own container: `task`, `queue`, `horizon` and the
+services whose `command` runs straight in its own container: `task`, `horizon`, `reverb` and the
 production `laravel` never go through the dev script. Symfony reads it in `Output/StreamOutput.php`, so
 it applies to every artisan command without touching them one by one.
 
@@ -212,6 +200,12 @@ becomes PID 1 and forwards SIGHUP/SIGINT/SIGTERM to its children.
 ---
 
 ## Security
+
+### Baseline security headers in `deployment/site.caddyfile`
+`X-Content-Type-Options: nosniff`, `?X-Frame-Options: SAMEORIGIN`,
+`?Referrer-Policy: strict-origin-when-cross-origin`, and a restrictive `Permissions-Policy` are set at
+the Caddy layer. Using the `?` prefix ensures stricter per-route headers set by Laravel (such as
+`X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` on auth callback/token routes) are preserved.
 
 ### Service ports are published in dev only
 PostgreSQL, Redis, 443 and Caddy's admin API live in `compose.yaml`. `compose.common.yaml` (which
@@ -269,10 +263,11 @@ authentication: the container says so in its own logs. In production the passwor
 time.
 
 ### Unpinned images
-`redis:alpine`, `axllent/mailpit:latest`: we want automatic updates. The PHP base image is
-release-pinned (`8.5-frankenphp-alpine-vX.Y.Z`) and bumped by Renovate. PostgreSQL is pinned to its major
-(`pgautoupgrade/pgautoupgrade:18-alpine`): Renovate proposes the bump, and the image runs `pg_upgrade` on
-the existing data directory at the first start of the new major.
+`axllent/mailpit:latest` (dev only): we want automatic updates. The PHP base image is release-pinned
+(`8.5-frankenphp-alpine-vX.Y.Z`) and bumped by Renovate. Redis (`redis:8-alpine`) and PostgreSQL
+(`pgautoupgrade/pgautoupgrade:18-alpine`) are pinned to their major versions; for PostgreSQL, Renovate
+proposes the bump and the image runs `pg_upgrade` on the existing data directory at the first start of
+the new major.
 
 ### Development tooling in the `base` stage
 `vim`, `fish`, `git`, `postgresql18-client`, `micro`, `nss-tools`, `xh`, `wget` and `iputils` sit in `base` and
@@ -289,13 +284,11 @@ otherwise you get N workers fighting over a fraction of a CPU. It costs memory t
 per worker: *measured* on a 24-CPU host, `auto` put FrankenPHP at 830 MiB, `--workers=2` at 191 MiB, which
 is why dev passes `--workers=2` (`EXTRA_OCTANE_FLAGS` in `compose.yaml`). A numeric value works with the
 image's Caddyfile (*verified* on v5.1.2 with the production `octane:start` command: `num` lands inside the
-`worker {}` block). Redis is the other one worth sizing:
-without `--maxmemory` it grows until the OOM killer takes it, losing the whole cache instead of evicting
-old keys, which is why `--maxmemory` + `allkeys-lru` are already set.
-
-### The `horizon` service is defined but unused
-Neither `compose.yaml` nor `compose.prod.yaml` extends it: both use `queue` with `queue:work`. It stays in
-`compose.common.yaml` for applications that want it.
+`worker {}` block). Redis is split into two roles: `redis` (queues, sessions, Horizon, Reverb) runs with
+`--maxmemory-policy noeviction` so jobs and sessions are never silently evicted, while `redis-cache`
+(ephemeral application cache) runs with `--save ""` and `--maxmemory-policy allkeys-lru`. Horizon is the
+active queue supervisor in both dev and prod (`stop_grace_period: 70s`, `terminationGracePeriodSeconds: 70`
+in Helm) so in-flight jobs finish before SIGKILL.
 
 ---
 
