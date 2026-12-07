@@ -28,14 +28,6 @@ resources/views/vendor
 frankenphp
 frankenphp-worker.php
 
-### Laravel Wayfinder ###
-resources/ts/actions
-resources/ts/routes
-resources/ts/wayfinder
-
-### Laravel Typescriptable ###
-resources/ts/typings/typescriptable
-
 ### IntelliJ Github Copilot ###
 .idea/copilot*.xml
 
