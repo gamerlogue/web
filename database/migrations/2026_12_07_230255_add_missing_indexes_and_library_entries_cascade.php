@@ -29,7 +29,6 @@ return new class extends Migration
         });
 
         Schema::table('activities', static function (Blueprint $table): void {
-            $table->index(['user_id', 'verb', 'subject_class', 'subject_id', 'created_at'], 'activities_folding_index');
             $table->index(['user_id', 'created_at', 'id'], 'activities_user_created_id_index');
         });
 
@@ -63,7 +62,6 @@ return new class extends Migration
         });
 
         Schema::table('activities', static function (Blueprint $table): void {
-            $table->dropIndex('activities_folding_index');
             $table->dropIndex('activities_user_created_id_index');
         });
 
