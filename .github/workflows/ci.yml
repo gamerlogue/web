@@ -51,6 +51,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    secrets:
+      gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
 
   docker:
     needs: release
