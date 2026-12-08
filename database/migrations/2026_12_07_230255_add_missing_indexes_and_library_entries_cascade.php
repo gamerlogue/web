@@ -46,10 +46,17 @@ return new class extends Migration
         });
     }
 
+    /**
+     * InnoDB drops a foreign key's implicit index once another index starts with its column, so
+     * the indexes on `user_id` added above end up backing those foreign keys: each is dropped
+     * between dropping and restoring its foreign key, or MariaDB refuses with errno 150.
+     */
     public function down(): void
     {
         Schema::table('device_tokens', static function (Blueprint $table): void {
+            $table->dropForeign(['user_id']);
             $table->dropIndex('device_tokens_user_id_index');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::table('reactions', static function (Blueprint $table): void {
@@ -58,7 +65,9 @@ return new class extends Migration
 
         Schema::table('comments', static function (Blueprint $table): void {
             $table->dropIndex('comments_commentable_created_id_index');
+            $table->dropForeign(['user_id']);
             $table->dropIndex('comments_user_id_index');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::table('activities', static function (Blueprint $table): void {
@@ -70,13 +79,15 @@ return new class extends Migration
         });
 
         Schema::table('game_lists', static function (Blueprint $table): void {
+            $table->dropForeign(['user_id']);
             $table->dropIndex('game_lists_user_visibility_index');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::table('library_entries', static function (Blueprint $table): void {
             $table->dropForeign(['user_id']);
-            $table->foreign('user_id')->references('id')->on('users');
             $table->dropIndex('library_entries_user_id_index');
+            $table->foreign('user_id')->references('id')->on('users');
         });
 
         Schema::table('notifications', static function (Blueprint $table): void {
