@@ -46,15 +46,20 @@ jobs:
 
   release:
     needs: [security, tests, eslint, stylelint]
-    if: github.event_name == 'push'
+    # The checks skip the release PR merge: skipped needs must not skip the release, failed or
+    # cancelled ones must (failure() misses the cancelled ones).
+    if: github.event_name == 'push' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     uses: maicol07/actions/.github/workflows/release.yml@v2
     permissions:
       contents: write
       pull-requests: write
+    secrets:
+      gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
 
   docker:
     needs: release
-    if: needs.release.outputs.tag
+    # !cancelled(): otherwise the checks skipped on the release merge skip this job too.
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.tag }}
     uses: maicol07/actions/.github/workflows/docker.yml@v2
     permissions:
       packages: write
@@ -86,7 +91,8 @@ jobs:
 
   deploy:
     needs: [release, docker]
-    if: vars.PORTAINER_STACKS
+    # !cancelled(): otherwise the checks skipped on the release merge skip this job too.
+    if: ${{ !cancelled() && needs.docker.result == 'success' && vars.PORTAINER_STACKS }}
     uses: maicol07/actions/.github/workflows/portainer.yml@v2
     with:
       stacks: ${{ vars.PORTAINER_STACKS }}
