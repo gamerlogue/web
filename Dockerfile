@@ -8,7 +8,7 @@
 # min-size build: no plugins, tree-sitter grammars or networking (update checks, telemetry).
 ###########################################
 FROM alpine:3.24 AS fresh
-RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.9/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
+RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.10/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
     | tar -xJ -C /usr/local/bin --strip-components=1 "fresh-min-size-$(uname -m)-unknown-linux-musl/fresh"
 
 ###########################################
@@ -29,7 +29,7 @@ RUN release=https://github.com/masumedb/masume/releases/download/v0.0.18/ \
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
 ###########################################
 # Release-pinned tag, bumped by Renovate (versioning rule in renovate.json).
-FROM serversideup/php:8.5-frankenphp-alpine-v5.2.2 AS base
+FROM serversideup/php:8.5-frankenphp-alpine-v5.2.4 AS base
 
 USER root
 RUN install-php-extensions apcu bcmath exif intl gd
