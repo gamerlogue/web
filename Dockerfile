@@ -7,14 +7,14 @@
 # Fresh editor: Alpine doesn't package it, so the static (musl) binary of its release.
 # min-size build: no plugins, tree-sitter grammars or networking (update checks, telemetry).
 ###########################################
-FROM alpine:3.24 AS fresh
+FROM alpine:3.25 AS fresh
 RUN wget -qO- "https://github.com/sinelaw/fresh/releases/download/v0.5.10/fresh-min-size-$(uname -m)-unknown-linux-musl.tar.xz" \
     | tar -xJ -C /usr/local/bin --strip-components=1 "fresh-min-size-$(uname -m)-unknown-linux-musl/fresh"
 
 ###########################################
 # masume, terminal database client: the binary of its release, checked against its checksums.
 ###########################################
-FROM alpine:3.24 AS masume
+FROM alpine:3.25 AS masume
 ARG TARGETARCH
 WORKDIR /tmp/masume
 # The version only in the release URL: the one place Renovate's GitHub-release manager bumps.
