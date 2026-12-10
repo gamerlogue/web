@@ -29,7 +29,7 @@ RUN release=https://github.com/masumedb/masume/releases/download/v0.0.18/ \
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
 ###########################################
 # Release-pinned tag, bumped by Renovate (versioning rule in renovate.json).
-FROM serversideup/php:8.5-frankenphp-alpine-v5.2.2 AS base
+FROM serversideup/php:8.6-frankenphp-alpine-v5.2.2 AS base
 
 USER root
 RUN install-php-extensions apcu bcmath exif intl gd
