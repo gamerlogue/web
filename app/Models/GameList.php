@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Symfony\Component\TypeInfo\Type\BuiltinType;
+use Symfony\Component\TypeInfo\Type\NullableType;
+use Symfony\Component\TypeInfo\TypeIdentifier;
 
 #[ObservedBy(GameListObserver::class)]
 #[ApiResource(
@@ -45,6 +48,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ApiProperty(description: 'How many users liked the list.', property: 'likes_count', writable: false)]
 #[ApiProperty(description: 'Whether the caller liked the list.', property: 'liked_by_me', writable: false)]
 #[ApiProperty(description: 'How many comments the list has, replies excluded.', property: 'comments_count', writable: false)]
+#[ApiProperty(
+    description: 'Null for a plain list; for a tier list its tiers, best first, each {id: string up to 36 chars, label, color: #RRGGBB}. Items of a removed tier go back to no tier.',
+    property: 'tiers',
+    nativeType: new NullableType(new BuiltinType(TypeIdentifier::ARRAY))
+)]
 #[ApiProperty(property: 'comments', readable: false, writable: false)]
 #[ApiProperty(property: 'reactions', readable: false, writable: false)]
 #[ApiProperty(property: 'reaction_counts', readable: false, writable: false)]
@@ -60,7 +68,7 @@ class GameList extends Model
 
     protected $hidden = ['id'];
 
-    protected $fillable = ['user_id', 'name', 'description', 'visibility', 'is_ranked'];
+    protected $fillable = ['user_id', 'name', 'description', 'visibility', 'is_ranked', 'tiers'];
 
     /** @var array<string, mixed> */
     protected $attributes = ['visibility' => 'public', 'is_ranked' => false];
@@ -70,7 +78,28 @@ class GameList extends Model
      */
     protected function casts(): array
     {
-        return ['is_ranked' => 'boolean', 'visibility' => Visibility::class];
+        return ['is_ranked' => 'boolean', 'visibility' => Visibility::class, 'tiers' => 'array'];
+    }
+
+    protected static function booted(): void
+    {
+        // An item never points at a tier the list no longer has.
+        static::saved(static function (self $list): void {
+            if ($list->wasChanged('tiers')) {
+                ListItem::where('list_id', $list->id)
+                    ->whereNotNull('tier')
+                    ->whereNotIn('tier', $list->tierIds())
+                    ->update(['tier' => null]);
+            }
+        });
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function tierIds(): array
+    {
+        return array_column($this->tiers ?? [], 'id');
     }
 
     /**

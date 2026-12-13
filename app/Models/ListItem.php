@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[ApiProperty(property: 'list', writable: false)]
 #[ApiProperty(description: 'The IGDB game, which need not be in the library.', property: 'game_id')]
 #[ApiProperty(description: 'Zero-based order in the list; appended at the end when omitted on creation.', property: 'position')]
+#[ApiProperty(description: "The id of the list's tier holding the game, null when unranked; set by the reorder endpoint only.", property: 'tier', writable: false)]
 #[QueryParameter('filter[list]', description: "The list whose games to read; without it, the games of the caller's own lists", constraints: ['integer', 'min:1'])]
 class ListItem extends Model
 {
