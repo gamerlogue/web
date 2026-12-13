@@ -8,6 +8,7 @@ use App\Enums\LibraryEntryStatus;
 use App\Models\Activity;
 use App\Models\LibraryEntry;
 use BackedEnum;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Turns library writes into activities, or into the single activity of an import.
@@ -16,6 +17,7 @@ class LibraryEntryObserver
 {
     public function created(LibraryEntry $entry): void
     {
+        $this->logPlayedTime($entry, 0);
         if (Activity::importing()) {
             Activity::recordImported($entry->user_id);
 
@@ -33,6 +35,9 @@ class LibraryEntryObserver
     {
         if ($entry->wasChanged(['review', 'rating_details', 'rating']) && ! $entry->hasReview()) {
             $entry->forgetCommunity();
+        }
+        if ($entry->wasChanged('played_time')) {
+            $this->logPlayedTime($entry, (int) $entry->getOriginal('played_time'));
         }
         if (Activity::importing()) {
             return;
@@ -53,6 +58,27 @@ class LibraryEntryObserver
     {
         Activity::forget($entry);
         $entry->forgetCommunity();
+    }
+
+    /**
+     * Logs the change of played time, for the time played in a year. The first time known, on
+     * creation or from nothing, was played before: like an import's lifetime total, it is a baseline
+     * dated the way the yearly statistics place the entry. Later changes were played now.
+     */
+    private function logPlayedTime(LibraryEntry $entry, int $old): void
+    {
+        $minutes = (int) $entry->played_time - $old;
+        if ($minutes === 0) {
+            return;
+        }
+
+        DB::table('played_time_logs')->insert([
+            'user_id' => $entry->user_id,
+            'library_entry_id' => $entry->id,
+            'game_id' => $entry->game_id,
+            'minutes' => $minutes,
+            'logged_at' => $old === 0 ? ($entry->end_date ?? $entry->start_date ?? $entry->created_at) : now(),
+        ]);
     }
 
     /**
