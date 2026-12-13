@@ -12,6 +12,7 @@ use App\Http\Controllers\ReorderListController;
 use App\Http\Controllers\ReviewScoresController;
 use App\Http\Controllers\SanctumTokenController;
 use App\Http\Controllers\TimeToBeatController;
+use App\Http\Controllers\WrappedController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/sanctum/token/exchange', [SanctumTokenController::class, 'exchange'])
@@ -49,6 +50,8 @@ Route::get('/games/{igdbId}/time_to_beat', TimeToBeatController::class)
 Route::get('/broadcasting', BroadcastingKeyController::class)->middleware('throttle:60,1,broadcasting:');
 
 Route::get('/users/{user}/stats', ProfileStatsController::class)->middleware('auth:sanctum');
+
+Route::get('/users/{user}/wrapped', WrappedController::class)->middleware('auth:sanctum');
 
 Route::post('/lists/{list}/reorder', ReorderListController::class)->middleware('auth:sanctum')->whereNumber('list');
 
