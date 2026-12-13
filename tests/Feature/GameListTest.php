@@ -215,3 +215,57 @@ test('a reorder naming the wrong items changes nothing', function (Closure $ids)
     'foreign item' => [fn ($items, $foreign) => [$items[1]->id, $foreign->id]],
     'not integers' => [fn ($items) => [(string) $items[1]->id, (string) $items[0]->id]],
 ]);
+
+test('a tier list places its games in tiers with the reorder', function () {
+    $list = GameList::factory()->create();
+    [$a, $b, $c] = ListItem::factory()->for($list, 'list')->count(3)->sequence(['position' => 0], ['position' => 1], ['position' => 2])->create();
+    $tiers = [['id' => 's', 'label' => 'S', 'color' => '#FF7F7F'], ['id' => 'a', 'label' => 'A', 'color' => '#FFBF7F']];
+
+    actingAsNative($list->user)
+        ->patchJson("/api/lists/{$list->id}", resourceDocument('List', ['tiers' => $tiers]), jsonApiHeaders())
+        ->assertOk()
+        ->assertJsonPath('data.attributes.tiers', $tiers);
+
+    actingAsNative($list->user)
+        ->postJson("/api/lists/{$list->id}/reorder", ['ids' => [$b->id, $a->id, $c->id], 'tiers' => ['s', 'a', null]])
+        ->assertNoContent();
+    expect($list->items()->pluck('tier', 'id')->all())->toBe([$b->id => 's', $a->id => 'a', $c->id => null]);
+    actingAsNative($list->user)
+        ->getJson("/api/list_items?filter[list]={$list->id}", jsonApiHeaders())
+        ->assertJsonPath('data.0.attributes.tier', 's')
+        ->assertJsonPath('data.2.attributes.tier', null);
+
+    // Without tiers a reorder keeps them.
+    actingAsNative($list->user)->postJson("/api/lists/{$list->id}/reorder", ['ids' => [$c->id, $b->id, $a->id]])->assertNoContent();
+    expect($b->fresh()->tier)->toBe('s');
+
+    // Removing a tier sends its games back to no tier.
+    $list->update(['tiers' => [$tiers[0]]]);
+    expect($a->fresh()->tier)->toBeNull()->and($b->fresh()->tier)->toBe('s');
+});
+
+test('a reorder refuses tiers the list does not have', function (array $tiers) {
+    $list = GameList::factory()->create(['tiers' => [['id' => 's', 'label' => 'S', 'color' => '#FF7F7F']]]);
+    $items = ListItem::factory()->for($list, 'list')->count(2)->sequence(['position' => 0], ['position' => 1])->create();
+
+    actingAsNative($list->user)
+        ->postJson("/api/lists/{$list->id}/reorder", ['ids' => $items->pluck('id')->all(), 'tiers' => $tiers])
+        ->assertUnprocessable();
+
+    expect($list->items()->whereNotNull('tier')->count())->toBe(0);
+})->with([
+    'unknown tier' => [['s', 'x']],
+    'wrong length' => [['s']],
+]);
+
+test('tiers are validated', function (array $tiers) {
+    $list = GameList::factory()->create();
+
+    actingAsNative($list->user)
+        ->patchJson("/api/lists/{$list->id}", resourceDocument('List', ['tiers' => $tiers]), jsonApiHeaders())
+        ->assertUnprocessable();
+})->with([
+    'bad color' => [[['id' => 's', 'label' => 'S', 'color' => 'red']]],
+    'duplicated id' => [[['id' => 's', 'label' => 'S', 'color' => '#FF0000'], ['id' => 's', 'label' => 'A', 'color' => '#00FF00']]],
+    'missing label' => [[['id' => 's', 'color' => '#FF0000']]],
+]);
