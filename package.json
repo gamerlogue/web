@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.schemastore.org/package.json",
-  "private": true,
   "type": "module",
+  "private": true,
   "scripts": {
     "build": "vp build",
     "dev": "vp dev"
