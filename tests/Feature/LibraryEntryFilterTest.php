@@ -58,6 +58,8 @@ test('entries can be filtered', function (string $query, array $expectedGameIds)
     'rating range' => ['filter[rating][gt]=7', [2, 3]],
     'played time range' => ['filter[played_time][lte]=40', [1, 3]],
     'combined' => ['filter[status]=COMPLETED&filter[owned]=true', [3]],
+    'game id' => ['filter[game_id]=2', [2]],
+    'several game ids' => ['filter[game_id][0]=1&filter[game_id][1]=3&filter[game_id][2]=99', [1, 3]],
 ]);
 
 test('entries can be sorted', function (string $sort, array $expectedGameIds) {
