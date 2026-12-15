@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BroadcastingKeyController;
 use App\Http\Controllers\DeviceTokenController;
+use App\Http\Controllers\GameSubscriptionsController;
 use App\Http\Controllers\IgdbProxyController;
 use App\Http\Controllers\ProfileStatsController;
 use App\Http\Controllers\ReadAllNotificationsController;
@@ -46,6 +47,11 @@ Route::get('/games/{igdbId}/review_scores', ReviewScoresController::class)
 Route::get('/games/{igdbId}/time_to_beat', TimeToBeatController::class)
     ->where('igdbId', '[1-9][0-9]*')
     ->middleware('throttle:60,1,time-to-beat:');
+
+// Public and throttled like review_scores, though it only reads the daily snapshot in the cache.
+Route::get('/games/{igdbId}/subscriptions', GameSubscriptionsController::class)
+    ->where('igdbId', '[1-9][0-9]*')
+    ->middleware('throttle:60,1,game-subscriptions:');
 
 Route::get('/broadcasting', BroadcastingKeyController::class)->middleware('throttle:60,1,broadcasting:');
 
