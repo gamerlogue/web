@@ -827,6 +827,82 @@ match for 24 hours, a miss for 6; timeouts, 5xx and 429 not cached.
 
 ---
 
+## Subscription services: `GET /games/{igdbId}/subscriptions?market=IT`
+
+**Plain JSON**, **no authentication**, same rate limit as `review_scores`. `market` is an ISO
+3166-1 alpha-2 code, case-insensitive and optional (default `US`); a market outside the configured
+list falls back to `US`. Unlike the other two endpoints, a game nothing includes is **not** a
+`404`: the answer is the empty array `[]`, and so is a market whose snapshot has not been built yet.
+
+A JSON **array**, one object per service the game is included with, each `{service, tiers}`:
+
+```json
+[{"service": "xbox_game_pass", "tiers": ["premium", "ultimate", "pc"]},
+ {"service": "playstation_plus", "tiers": ["extra", "premium"]},
+ {"service": "ubisoft_plus", "tiers": ["classics", "premium"]}]
+```
+
+`tiers` lists only the tiers that include the game, always in the order below. Services and tiers
+may be **added** later: a client must ignore ones it does not know rather than fail.
+
+| `service` | `tiers`, in order | A tier holds when the game is in |
+|---|---|---|
+| `xbox_game_pass` | `essential` | the Game Pass Essential list |
+| | `premium` | the Game Pass Premium list |
+| | `ultimate` | the Ultimate "All games", the Console or the EA Play list — Ultimate includes EA Play |
+| | `pc` | the PC Game Pass or the EA Play list |
+| `playstation_plus` | `extra` | the Game Catalog |
+| | `premium` | the Game Catalog or the Classics Catalog |
+| `ubisoft_plus` | `classics` | Ubisoft+ Classics. PC only |
+| | `premium` | Ubisoft+ Premium, or Classics — Premium carries Classics. PC only |
+| `ea_play` | `play` | EA Play. PC only |
+| | `pro` | EA Play Pro, or EA Play — Pro carries Play. PC only |
+
+Sources, probed live on 2026-12-14:
+- Xbox: `GET catalog.gamepass.com/sigls/v2?id=<siglId>&language=<lang>-<market>&market=<MARKET>` →
+  a JSON array whose first element describes the list (`siglId`, `title`) and whose rest are
+  `{"id": "<Microsoft Store product id>"}`. The six sigl ids live in `config/services.php`.
+- PlayStation: `GET web.np.playstation.com/api/graphql/v1/op?operationName=categoryGridRetrieve`
+  with `variables={"id":"<categoryId>","pageArgs":{"size":100,"offset":<n>},"sortBy":null,"filterBy":[],"facetOptions":[]}`,
+  `extensions={"persistedQuery":{"version":1,"sha256Hash":"<hash>"}}`, the header
+  `x-psn-store-locale-override: <lang>-<MARKET>` and `content-type: application/json` — required
+  even on a GET, or the store answers `400` for a missing CSRF token. Paged through
+  `pageInfo.totalCount`; two categories, the Game Catalog and the Classics Catalog.
+- Ubisoft+ and EA Play publish no catalogue, so they come from IsThereAnyDeal:
+  `POST /lookup/id/shop/61/v1` (shop 61 is Steam, from `GET /service/shops/v1`) then
+  `POST /games/subs/v1?country=<MARKET>`, with the key in the server's `ITAD_API_KEY`. Without a
+  key those two services are simply absent. ITAD's own "Game Pass" is ignored because the tiered
+  lists above say more, and "Prime Gaming" because it is not a games subscription in this sense.
+
+Matching to IGDB, never guessed — a store entry with no confident match is left out:
+- Microsoft Store product id → IGDB `external_games` with `external_game_source = 11` and `uid` the
+  product id, compared uppercase, in batches of 500. IGDB carries only part of those ids, so what is
+  left over falls back to the same name rules as PlayStation, against the title
+  `GET displaycatalog.mp.microsoft.com/v7.0/products?bigIds=<ids>&market=<MARKET>&languages=<lang>-<market>`
+  gives each one (`Products[].LocalizedProperties[0].ProductTitle`, no key) — asked for the leftovers
+  alone, never for a product IGDB already placed.
+- A PlayStation **product** is not what IGDB knows: `external_game_source = 36` ("Playstation Store
+  US") carries the store's **concept id** (`10008217` = `store.playstation.com/concept/10008217`),
+  so each product is resolved to its concept through the product page's embedded state first, then
+  batched to IGDB. The page is read on the market's own storefront (`it-it`, `en-us`): a European
+  product redirects on `en-us` and its concept is lost. A product whose concept IGDB does not have
+  falls back to `review_scores`' name rules — a single same-titled IGDB game on one of the service's
+  platforms, after the store's platform and edition tails are stripped — and is dropped when that
+  leaves none or several.
+- ITAD finds a game by its Steam app id, which is IGDB `external_game_source = 1`; a game Steam
+  does not sell is unknown to that source.
+
+Caching. Game Pass and PlayStation Plus are **never** fetched during a request: `subscriptions:sync`
+rebuilds one snapshot per market daily (`routes/console.php`) and the endpoint only reads it. A
+source that fails or comes back empty leaves that service's part of the previous snapshot in place,
+with a warning logged, rather than emptying a tier for everyone. Store id to IGDB game, and product
+to concept, are kept for 30 days (a miss for 7), so a daily run only resolves what the stores added.
+Ubisoft+ and EA Play are looked up on the first request for a game and kept like the review scores:
+24 hours for an answer, 6 for a game IGDB has no Steam id for; a timeout, a 5xx or a 429 is not
+kept, and a failing ITAD never costs the stores' own services their answer.
+
+---
+
 ## Event streaming (WebSocket)
 
 Live changes to an IGDB event's game list, pushed while the event runs. **Pusher protocol 7**
