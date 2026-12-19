@@ -14,12 +14,12 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 
     $entries = [
-        [1, LibraryEntryStatus::Playing, null, true, '2026-01-10', null, 6.5, 10],
-        [2, LibraryEntryStatus::Completed, LibraryEntryCompletionStatus::Full100, false, '2026-03-01', '2026-04-01', 9.0, 80],
-        [3, LibraryEntryStatus::Completed, LibraryEntryCompletionStatus::MainStory, true, '2026-05-20', '2026-06-15', 7.5, 40],
+        [1, LibraryEntryStatus::Playing, null, true, '2026-01-10', null, 6.5, 10, ['STEAM']],
+        [2, LibraryEntryStatus::Completed, LibraryEntryCompletionStatus::Full100, false, '2026-03-01', '2026-04-01', 9.0, 80, []],
+        [3, LibraryEntryStatus::Completed, LibraryEntryCompletionStatus::MainStory, true, '2026-05-20', '2026-06-15', 7.5, 40, ['STEAM', 'GOG']],
     ];
 
-    foreach ($entries as [$gameId, $status, $completionStatus, $owned, $startDate, $endDate, $rating, $playedTime]) {
+    foreach ($entries as [$gameId, $status, $completionStatus, $owned, $startDate, $endDate, $rating, $playedTime, $ownedOn]) {
         LibraryEntry::create([
             'user_id' => $this->user->id,
             'game_id' => $gameId,
@@ -30,6 +30,7 @@ beforeEach(function () {
             'end_date' => $endDate,
             'rating' => $rating,
             'played_time' => $playedTime,
+            'owned_on' => $ownedOn,
         ]);
     }
 });
@@ -59,6 +60,8 @@ test('entries can be filtered', function (string $query, array $expectedGameIds)
     'played time range' => ['filter[played_time][lte]=40', [1, 3]],
     'combined' => ['filter[status]=COMPLETED&filter[owned]=true', [3]],
     'game id' => ['filter[game_id]=2', [2]],
+    'owned on a service' => ['filter[owned_on]=STEAM', [1, 3]],
+    'owned on another service' => ['filter[owned_on]=GOG', [3]],
     'several game ids' => ['filter[game_id][0]=1&filter[game_id][1]=3&filter[game_id][2]=99', [1, 3]],
 ]);
 
@@ -85,3 +88,15 @@ test('malformed filters are rejected', function (string $query) {
     'range without an operator' => ['filter[rating]=4'],
     'range with an unknown operator' => ['filter[played_time][foo]=1'],
 ]);
+
+test('an entry can be owned with no intent to play and list where it is owned', function () {
+    actingAsNative($this->user)->postJson('/api/library_entries', [
+        'data' => ['type' => 'LibraryEntry', 'attributes' => [
+            'game_id' => 4, 'status' => 'OWNED', 'owned' => true, 'owned_on' => ['STEAM'],
+        ]],
+    ], jsonApiHeaders())->assertCreated()
+        ->assertJsonPath('data.attributes.status', 'OWNED')
+        ->assertJsonPath('data.attributes.owned_on', ['STEAM']);
+
+    expect(filteredGameIds('filter[status]=OWNED'))->toBe([4]);
+});

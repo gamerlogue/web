@@ -140,6 +140,11 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
             default => $builder,
         };
 
+        $ownedOn = $this->parameter($operation, 'filter[owned_on]');
+        if ($ownedOn !== null) {
+            $builder->whereJsonContains('owned_on', $ownedOn);
+        }
+
         $gameReviews = $hasReview === 'true' && $this->parameter($operation, 'filter[game_id]') !== null
             && $this->parameter($operation, 'filter[user]') === null && ! request()->boolean('current_user');
         if (! $gameReviews) {

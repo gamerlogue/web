@@ -44,6 +44,9 @@ class LibraryEntryFormRequest extends FormRequest
             'data.attributes.editions_ids.*' => ['integer', 'min:1'],
             'data.attributes.platforms_ids' => ['nullable', 'array'],
             'data.attributes.platforms_ids.*' => ['integer', 'min:1'],
+            // The column is not nullable: null would surface as a 500.
+            'data.attributes.owned_on' => ['sometimes', 'array'],
+            'data.attributes.owned_on.*' => ['string', 'max:32', 'distinct'],
             'data.attributes.start_date' => ['nullable', 'date'],
             'data.attributes.end_date' => ['nullable', 'date', 'after_or_equal:data.attributes.start_date'],
             'data.attributes.played_time' => ['nullable', 'integer', 'min:0'],

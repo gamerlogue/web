@@ -144,6 +144,8 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `liked_by_me` | bool | no | the caller liked it |
 | `comments_count` | int | no | comments on the review, replies excluded, minus those by users in a block with the caller |
 | `rating_details` | object? | yes | `{"<key>": {"rating": int, "review": string}}`. Keys: `gameplay`, `story`, `cast`, `technical`, `audio`, `longevity` or a free, non-blank title. `rating` integer 0–100 (`"50"` and `50.5` are `422`); `review` required, `""` or `null` both read back as `""`; no other fields. A JSON list is `422`. Empty (`{}`, `[]`, `null`) reads back as `null`, hence missing — never `[]` |
+| `status` | adds `OWNED` | yes | owned with no intent to play it yet: outside the backlog. `status_counts` gains the key |
+| `owned_on` | string[] | yes | connected services (client names, e.g. `STEAM`) whose import found the game owned; default `[]`; items ≤ 32 chars, distinct; `null` is `422` |
 
 ### Filters and sort
 
@@ -152,6 +154,7 @@ Existing endpoints, attributes, filters and sorts are unchanged. Additions:
 | `filter[user]` | UUID | That user's library. A private profile that is not yours: `403 profile_private`. Invalid UUID: `422` |
 | `current_user=true` | | The caller's library, even alongside `filter[user]` (unchanged) |
 | `filter[has_review]` | `true` \| `false` | `true` = has a review: `review` non-empty, `rating_details` non-empty **or** `rating` set; `false` = all three empty. Other values: `422` |
+| `filter[owned_on]` | service name | Entries whose `owned_on` contains it |
 | `filter[game_id]` | int, or int[] (`filter[game_id][0]=1&filter[game_id][1]=2`) | Entries of that game, or of any of those games. Together with `filter[has_review]=true` and without `filter[user]` / `current_user=true`: **the reviews of that game by every user**, see below. Otherwise within the one library being read (unchanged) |
 | `sort` | adds `review_updated_at`, `likes_count` | e.g. `sort=-likes_count,-review_updated_at` |
 
