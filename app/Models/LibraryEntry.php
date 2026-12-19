@@ -33,6 +33,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 /**
  * @property int[] $editions_ids
  * @property int[] $platforms_ids
+ * @property string[] $owned_on
  * @property array<string, array{rating: int, review: string}>|null $rating_details
  */
 #[ObservedBy(LibraryEntryObserver::class)]
@@ -64,12 +65,18 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
     nativeType: new BuiltinType(TypeIdentifier::ARRAY)
 )]
 #[ApiProperty(
+    description: 'The connected services (client-defined names, e.g. STEAM) whose import found the game owned there.',
+    property: 'owned_on',
+    nativeType: new BuiltinType(TypeIdentifier::ARRAY)
+)]
+#[ApiProperty(
     description: 'Per-aspect ratings keyed by a predefined aspect (gameplay, story, cast, technical, audio, longevity) or a free title, each {rating: int 0-100, review: string}; null when there are none.',
     property: 'rating_details',
     nativeType: new NullableType(new BuiltinType(TypeIdentifier::ARRAY))
 )]
 #[QueryParameter('filter[user]', description: "Read another user's library instead of the caller's, subject to their profile visibility", constraints: ['uuid'])]
 #[QueryParameter('filter[has_review]', description: 'Filter library entries by whether they have a non-empty review', constraints: ['in:true,false'])]
+#[QueryParameter('filter[owned_on]', description: 'Filter library entries by a service listed in owned_on', constraints: ['string', 'max:32'])]
 #[QueryParameter('filter[game_id]', filter: EqualsFilter::class, property: 'game_id', description: 'Filter library entries by the associated game ID, or by any of several as an array (filter[game_id][]=1&filter[game_id][]=2); with filter[has_review]=true and no filter[user], the reviews of that game by every visible user')]
 #[QueryParameter('filter[status]', filter: EqualsFilter::class, property: 'status', description: 'Filter library entries by play status, one of the values of the status attribute', constraints: [new Enum(LibraryEntryStatus::class)])]
 #[QueryParameter('filter[completion_status]', filter: EqualsFilter::class, property: 'completion_status', description: 'Filter library entries by completion status, one of the values of the completion_status attribute', constraints: [new Enum(LibraryEntryCompletionStatus::class)])]
@@ -101,6 +108,7 @@ class LibraryEntry extends Model
         'owned',
         'editions_ids',
         'platforms_ids',
+        'owned_on',
         'start_date',
         'end_date',
         'played_time',
@@ -165,6 +173,7 @@ class LibraryEntry extends Model
             'owned' => 'boolean',
             'editions_ids' => 'array',
             'platforms_ids' => 'array',
+            'owned_on' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
             'played_time' => 'int',

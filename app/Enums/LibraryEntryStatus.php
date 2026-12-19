@@ -11,4 +11,6 @@ enum LibraryEntryStatus: string
     case Paused = 'PAUSED';
     case Abandoned = 'ABANDONED';
     case Backlog = 'BACKLOG';
+    /** Owned with no intent to play it yet, kept out of the backlog. */
+    case Owned = 'OWNED';
 }
