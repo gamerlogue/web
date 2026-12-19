@@ -13,9 +13,9 @@ return [
     'alpha_num' => ':Attribute può contenere solo lettere e numeri.',
     'any_of' => 'Il campo :attribute non è valido.',
     'array' => ':Attribute deve essere un array.',
-    'array_keys' => 'The :attribute field must only contain the following keys: :values.',
+    'array_keys' => 'Il campo :attribute deve contenere solo le seguenti chiavi: :values.',
     'ascii' => ':Attribute deve contenere solo caratteri alfanumerici single-byte e simboli.',
-    'base64' => 'The :attribute field must be a valid Base64 string.',
+    'base64' => 'Il campo :attribute deve essere una stringa Base64 valida.',
     'before' => ':Attribute deve essere una data precedente al :date.',
     'before_or_equal' => ':Attribute deve essere una data precedente o uguale al :date.',
     'between' => [
