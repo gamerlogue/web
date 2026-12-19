@@ -34,6 +34,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
  * @property int[] $editions_ids
  * @property int[] $platforms_ids
  * @property string[] $owned_on
+ * @property int[] $owned_platforms_ids
  * @property array<string, array{rating: int, review: string}>|null $rating_details
  */
 #[ObservedBy(LibraryEntryObserver::class)]
@@ -67,6 +68,11 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 #[ApiProperty(
     description: 'The connected services (client-defined names, e.g. STEAM) whose import found the game owned there.',
     property: 'owned_on',
+    nativeType: new BuiltinType(TypeIdentifier::ARRAY)
+)]
+#[ApiProperty(
+    description: 'The unique identifiers of the platforms the user owns the game on.',
+    property: 'owned_platforms_ids',
     nativeType: new BuiltinType(TypeIdentifier::ARRAY)
 )]
 #[ApiProperty(
@@ -109,6 +115,7 @@ class LibraryEntry extends Model
         'editions_ids',
         'platforms_ids',
         'owned_on',
+        'owned_platforms_ids',
         'start_date',
         'end_date',
         'played_time',
@@ -174,6 +181,7 @@ class LibraryEntry extends Model
             'editions_ids' => 'array',
             'platforms_ids' => 'array',
             'owned_on' => 'array',
+            'owned_platforms_ids' => 'array',
             'start_date' => 'date',
             'end_date' => 'date',
             'played_time' => 'int',

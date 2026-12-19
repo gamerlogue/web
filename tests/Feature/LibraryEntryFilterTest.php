@@ -92,11 +92,12 @@ test('malformed filters are rejected', function (string $query) {
 test('an entry can be owned with no intent to play and list where it is owned', function () {
     actingAsNative($this->user)->postJson('/api/library_entries', [
         'data' => ['type' => 'LibraryEntry', 'attributes' => [
-            'game_id' => 4, 'status' => 'OWNED', 'owned' => true, 'owned_on' => ['STEAM'],
+            'game_id' => 4, 'status' => 'OWNED', 'owned' => true, 'owned_on' => ['STEAM'], 'owned_platforms_ids' => [6],
         ]],
     ], jsonApiHeaders())->assertCreated()
         ->assertJsonPath('data.attributes.status', 'OWNED')
-        ->assertJsonPath('data.attributes.owned_on', ['STEAM']);
+        ->assertJsonPath('data.attributes.owned_on', ['STEAM'])
+        ->assertJsonPath('data.attributes.owned_platforms_ids', [6]);
 
     expect(filteredGameIds('filter[status]=OWNED'))->toBe([4]);
 });
