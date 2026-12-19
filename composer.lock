@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "940f701157266f1fedbe50f41ea19135",
+    "content-hash": "61b97f3a3688ab180a975eca41f27951",
     "packages": [
         {
             "name": "api-platform/documentation",
@@ -9195,16 +9195,16 @@
         },
         {
             "name": "richarddobron/blade-google-material-symbols-500",
-            "version": "v0.49.0",
+            "version": "v0.51.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/richardDobron/blade-google-material-symbols-500.git",
-                "reference": "f6783a0526a4daba4114093a4297cb49770cd407"
+                "reference": "3db62bfe3ce08fcfb51ea14f083baa6dea4f9042"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/richardDobron/blade-google-material-symbols-500/zipball/f6783a0526a4daba4114093a4297cb49770cd407",
-                "reference": "f6783a0526a4daba4114093a4297cb49770cd407",
+                "url": "https://api.github.com/repos/richardDobron/blade-google-material-symbols-500/zipball/3db62bfe3ce08fcfb51ea14f083baa6dea4f9042",
+                "reference": "3db62bfe3ce08fcfb51ea14f083baa6dea4f9042",
                 "shasum": ""
             },
             "require": {
@@ -9252,10 +9252,10 @@
             ],
             "support": {
                 "issues": "https://github.com/richardDobron/blade-google-material-symbols-500/issues",
-                "source": "https://github.com/richardDobron/blade-google-material-symbols-500/tree/v0.49.0"
+                "source": "https://github.com/richardDobron/blade-google-material-symbols-500/tree/v0.51.0"
             },
-            "time": "2026-11-09T04:59:08+00:00",
-            "published-time": "2026-11-16T05:07:11+00:00"
+            "time": "2026-12-07T06:37:12+00:00",
+            "published-time": "2026-12-14T12:51:46+00:00"
         },
         {
             "name": "rize/uri-template",

@@ -38,7 +38,7 @@
     "phpdocumentor/type-resolver": "^2.0",
     "qirolab/laravel-reactions": "^3.2",
     "reiarseni/sanctum-refresh-token": "^0.2",
-    "richarddobron/blade-google-material-symbols-500": "^0.49.0"
+    "richarddobron/blade-google-material-symbols-500": "^0.51.0"
   },
   "require-dev": {
     "barryvdh/laravel-debugbar": "^4.0",
