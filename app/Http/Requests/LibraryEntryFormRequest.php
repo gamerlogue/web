@@ -62,9 +62,10 @@ class LibraryEntryFormRequest extends FormRequest
                     $fail('The :attribute keys must not be blank.');
                 }
             }],
-            'data.attributes.rating_details.*' => ['array:rating,review'],
+            'data.attributes.rating_details.*' => ['array:rating,review,weight'],
             'data.attributes.rating_details.*.rating' => ['required', 'integer:strict', 'between:0,100'],
             'data.attributes.rating_details.*.review' => ['present', 'nullable', 'string', 'max:5000'],
+            'data.attributes.rating_details.*.weight' => ['sometimes', 'integer:strict', 'between:0,100'],
             'data.attributes.review' => ['nullable', 'string', 'max:20000'],
             'data.attributes.review_spoiler' => ['sometimes', 'boolean:strict'],
             'data.relationships.user' => [Rule::prohibitedIf(! $this->isMethod('POST'))],

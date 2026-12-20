@@ -270,6 +270,10 @@ test('rating details serialize as an object, or null when empty', function (?arr
         ['gameplay' => ['rating' => 80, 'review' => 'Tight'], 'Boss fights' => ['rating' => 0, 'review' => ''], 'audio' => ['rating' => 100, 'review' => null]],
         ['gameplay' => ['rating' => 80, 'review' => 'Tight'], 'Boss fights' => ['rating' => 0, 'review' => ''], 'audio' => ['rating' => 100, 'review' => '']],
     ],
+    'weighted details' => [
+        ['gameplay' => ['rating' => 80, 'review' => '', 'weight' => 70], 'story' => ['rating' => 60, 'review' => '', 'weight' => 0]],
+        ['gameplay' => ['rating' => 80, 'review' => '', 'weight' => 70], 'story' => ['rating' => 60, 'review' => '', 'weight' => 0]],
+    ],
     'empty' => [[], null],
     'null' => [null, null],
 ]);
@@ -294,6 +298,8 @@ test('malformed rating details are rejected', function (array $details) {
     'rating as string' => [['story' => ['rating' => '50', 'review' => 'x']]],
     'fractional rating' => [['story' => ['rating' => 50.5, 'review' => 'x']]],
     'missing review' => [['story' => ['rating' => 50]]],
+    'weight above 100' => [['story' => ['rating' => 50, 'review' => 'x', 'weight' => 101]]],
+    'fractional weight' => [['story' => ['rating' => 50, 'review' => 'x', 'weight' => 50.5]]],
     'unknown field' => [['story' => ['rating' => 50, 'review' => 'x', 'extra' => 1]]],
     'scalar detail' => [['story' => 50]],
 ]);

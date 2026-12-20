@@ -35,7 +35,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
  * @property int[] $platforms_ids
  * @property string[] $owned_on
  * @property int[] $owned_platforms_ids
- * @property array<string, array{rating: int, review: string}>|null $rating_details
+ * @property array<string, array{rating: int, review: string, weight?: int}>|null $rating_details
  */
 #[ObservedBy(LibraryEntryObserver::class)]
 #[ApiResource(
@@ -76,7 +76,7 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
     nativeType: new BuiltinType(TypeIdentifier::ARRAY)
 )]
 #[ApiProperty(
-    description: 'Per-aspect ratings keyed by a predefined aspect (gameplay, story, cast, technical, audio, longevity) or a free title, each {rating: int 0-100, review: string}; null when there are none.',
+    description: 'Per-aspect ratings keyed by a predefined aspect (gameplay, story, cast, technical, audio, longevity) or a free title, each {rating: int 0-100, review: string, weight?: int 0-100}; weight is how much the aspect counts in the overall rating, absent when every aspect counts the same; null when there are none.',
     property: 'rating_details',
     nativeType: new NullableType(new BuiltinType(TypeIdentifier::ARRAY))
 )]
@@ -196,13 +196,16 @@ class LibraryEntry extends Model
      * serialize back as `[]`, so an empty set reads as null instead. A null review reads as "":
      * ConvertEmptyStringsToNull makes the validator see "" as null, so both pass validation.
      *
-     * @return Attribute<array<string, array{rating: int, review: string}>|null, array<string, array{rating: int, review: string|null}>|null>
+     * A weight is kept only where it was sent: its absence means every aspect counts the same.
+     *
+     * @return Attribute<array<string, array{rating: int, review: string, weight?: int}>|null, array<string, array{rating: int, review: string|null, weight?: int}>|null>
      */
     protected function ratingDetails(): Attribute
     {
         return Attribute::make(
             get: static fn (?string $value): ?array => array_map(
-                static fn (array $detail): array => ['rating' => $detail['rating'], 'review' => (string) $detail['review']],
+                static fn (array $detail): array => ['rating' => $detail['rating'], 'review' => (string) $detail['review']]
+                    + (isset($detail['weight']) ? ['weight' => $detail['weight']] : []),
                 json_decode($value ?? '{}', true, flags: JSON_THROW_ON_ERROR),
             ) ?: null,
             set: static fn (?array $value): string => json_encode((object) ($value ?? []), JSON_THROW_ON_ERROR),
