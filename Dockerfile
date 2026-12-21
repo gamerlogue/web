@@ -151,7 +151,7 @@ RUN docker-php-serversideup-set-id www-data $USER_ID:$GROUP_ID && \
     chown ${USER} /var/log/frankenphp
 
 # Install Dev specific helpers
-COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
+COPY --from=oven/bun:1.5.0-alpine /usr/local/bin/bun /usr/local/bin/bunx /usr/local/bin/
 
 # SSL Certs permissions for Sail/Local dev
 RUN mkdir -p /etc/ssl/certs /usr/local/share/ca-certificates \
@@ -211,7 +211,7 @@ RUN php artisan wayfinder:generate --path=resources/ts
 ###########################################
 # Frontend Build
 ###########################################
-FROM oven/bun:1.4.5-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 WORKDIR /app
 COPY --link package.json bun.lock bunfig.toml ./
 
