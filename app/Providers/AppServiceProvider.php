@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         // api-platform/laravel 5.1.0 builds the JSON:API denormalizer without `jsonapi.use_iri_as_id`, so it falls back
         // to true while the normalizer reads false: the PATCH id check then compares a scalar data.id with an IRI and
         // answers 409 to every update. Same wiring as ApiPlatformProvider plus the flag; drop it once upstream passes it.
+        // See https://github.com/api-platform/core/issues/9056
         $this->app->singleton(ItemDenormalizer::class, static function (Application $app): ItemDenormalizer {
             $config = $app['config'];
             $defaultContext = $config->get('api-platform.serializer', []);
