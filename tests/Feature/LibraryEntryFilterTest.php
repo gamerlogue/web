@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\LibraryEntryCompletionStatus;
 use App\Enums\LibraryEntryStatus;
+use App\Models\Activity;
 use App\Models\LibraryEntry;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -100,4 +102,70 @@ test('an entry can be owned with no intent to play and list where it is owned', 
         ->assertJsonPath('data.attributes.owned_platforms_ids', [6]);
 
     expect(filteredGameIds('filter[status]=OWNED'))->toBe([4]);
+});
+
+/**
+ * Game 1 was added and changed on a service, game 2 only added, game 3 neither: it counts from its
+ * creation here.
+ */
+function setServiceDates(): void
+{
+    LibraryEntry::where('game_id', 3)->update(['created_at' => '2024-05-01 12:00:00']);
+    LibraryEntry::firstWhere('game_id', 1)->update(['added_at' => '2020-03-10', 'service_updated_at' => '2025-02-01T10:00:00Z']);
+    LibraryEntry::firstWhere('game_id', 2)->update(['added_at' => '2025-07-01']);
+}
+
+test('entries can be filtered and sorted by the dates of the services', function (string $query, array $expectedGameIds) {
+    setServiceDates();
+
+    expect(filteredGameIds($query))->toBe($expectedGameIds);
+})->with([
+    'added ascending' => ['sort=added_at', [1, 3, 2]],
+    'added descending' => ['sort=-added_at', [2, 3, 1]],
+    'added range' => ['filter[added_at][gte]=2024-05-01&filter[added_at][lte]=2025-07-01&sort=added_at', [3, 2]],
+    'added on the day' => ['filter[added_at][gte]=2020-03-10&filter[added_at][lte]=2020-03-10', [1]],
+    'unreadable bound' => ['filter[added_at][gte]=nope&sort=added_at', [1, 3, 2]],
+    'changed ascending, none last' => ['sort=service_updated_at,played_time', [1, 3, 2]],
+    'changed descending, none last' => ['sort=-service_updated_at,played_time', [1, 3, 2]],
+    'changed range' => ['filter[service_updated_at][gte]=2025-01-01', [1]],
+]);
+
+test('importing the dates of a service keeps their instant and is not an edit', function (string $sent, string $instant) {
+    config(['app.timezone' => 'Europe/Rome']);
+    $defaultTimezone = date_default_timezone_get();
+    date_default_timezone_set('Europe/Rome');
+
+    try {
+        $entry = LibraryEntry::firstWhere('game_id', 1);
+        $patch = fn (array $attributes) => actingAsNative($this->user)->patchJson("/api/library_entries/$entry->id", [
+            'data' => ['type' => 'LibraryEntry', 'id' => (string) $entry->id, 'attributes' => $attributes],
+        ], jsonApiHeaders());
+        $activities = Activity::count();
+
+        $this->travel(1)->days();
+        $response = $patch(['added_at' => $sent, 'service_updated_at' => $sent])->assertOk();
+
+        foreach (['added_at', 'service_updated_at'] as $attribute) {
+            expect(CarbonImmutable::parse($response->json("data.attributes.$attribute"))->utc()->toIso8601ZuluString())->toBe($instant);
+        }
+        expect($entry->fresh()->updated_at->equalTo($entry->updated_at))->toBeTrue()
+            ->and(Activity::count())->toBe($activities);
+
+        $patch(['added_at' => null, 'played_time' => 20])->assertOk()->assertJsonPath('data.attributes.added_at', null);
+        expect($entry->fresh()->updated_at->isAfter($entry->updated_at))->toBeTrue();
+    } finally {
+        date_default_timezone_set($defaultTimezone);
+    }
+})->with([
+    'plain day' => ['2024-07-10', '2024-07-10T00:00:00Z'],
+    'UTC instant with milliseconds' => ['2024-01-10T23:30:00.500Z', '2024-01-10T23:30:00Z'],
+    'instant with an offset' => ['2024-07-10T01:00:00+05:00', '2024-07-09T20:00:00Z'],
+]);
+
+test('an unreadable service date is rejected', function () {
+    $entry = LibraryEntry::firstWhere('game_id', 1);
+
+    actingAsNative($this->user)->patchJson("/api/library_entries/$entry->id", [
+        'data' => ['type' => 'LibraryEntry', 'id' => (string) $entry->id, 'attributes' => ['added_at' => 'nope']],
+    ], jsonApiHeaders())->assertUnprocessable();
 });

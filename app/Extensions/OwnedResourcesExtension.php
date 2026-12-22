@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -38,6 +39,9 @@ use Illuminate\Support\Str;
  */
 final class OwnedResourcesExtension implements QueryExtensionInterface
 {
+    /** When an entry entered the collection: on the service it came from, or else here. */
+    private const string ADDED_AT = 'coalesce(added_at, created_at)';
+
     public function apply(Builder $builder, array $uriVariables, Operation $operation, mixed $context = []): Builder
     {
         $reading = request()->isMethod('GET');
@@ -145,6 +149,17 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
             $builder->whereJsonContains('owned_on', $ownedOn);
         }
 
+        $addedAt = $this->parameter($operation, 'filter[added_at]');
+        foreach (['gte' => '>=', 'lte' => '<='] as $key => $operator) {
+            $bound = $addedAt[$key] ?? null;
+            // An unreadable date is ignored, as DateFilter does for the other dates.
+            $day = is_string($bound) ? date_create_immutable($bound) : false;
+            if ($day !== false) {
+                $builder->whereDate(DB::raw(self::ADDED_AT), $operator, $day);
+            }
+        }
+        $this->sortByServiceDates($builder);
+
         $gameReviews = $hasReview === 'true' && $this->parameter($operation, 'filter[game_id]') !== null
             && $this->parameter($operation, 'filter[user]') === null && ! request()->boolean('current_user');
         if (! $gameReviews) {
@@ -168,6 +183,22 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
         Context::addHidden(CollectionMetaNormalizer::CONTEXT, ['average_rating' => $average === null ? null : round((float) $average, 2)]);
 
         return $builder;
+    }
+
+    /**
+     * SortFilter only orders by plain columns: an entry no service dated counts from its creation
+     * here, and one never changed on a service comes last in both directions.
+     *
+     * @param  Builder<LibraryEntry>  $builder
+     */
+    private function sortByServiceDates(Builder $builder): void
+    {
+        $query = $builder->getQuery();
+        $query->orders = collect($query->orders)->map(static fn (array $order): array => match ($order['column'] ?? null) {
+            'added_at' => ['type' => 'Raw', 'sql' => self::ADDED_AT . ' ' . $order['direction']],
+            'service_updated_at' => ['type' => 'Raw', 'sql' => 'service_updated_at is null, service_updated_at ' . $order['direction']],
+            default => $order,
+        })->all() ?: null;
     }
 
     /**

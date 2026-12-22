@@ -19,7 +19,9 @@ use App\Http\Requests\LibraryEntryFormRequest;
 use App\Models\Concerns\HasLikesAndComments;
 use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\LibraryEntryObserver;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,6 +54,8 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 #[ApiProperty(property: 'reactions', readable: false, writable: false)]
 #[ApiProperty(property: 'reaction_counts', readable: false, writable: false)]
 #[ApiProperty(description: 'When the review text last changed, null if there never was one.', property: 'review_updated_at', writable: false)]
+#[ApiProperty(description: 'When the game entered the collection on the external service it was imported from, null when no service reported it.', property: 'added_at')]
+#[ApiProperty(description: 'When the entry last changed on the external service it was imported from.', property: 'service_updated_at')]
 #[ApiProperty(description: 'The unique identifier of the game associated with this library entry.', property: 'game_id')]
 #[ApiProperty(description: 'The unique identifier of the user who owns this library entry.', property: 'user_id')]
 #[ApiProperty(description: 'The user who owns this library entry, always the authenticated user.', writable: false, property: 'user')]
@@ -89,18 +93,23 @@ use Symfony\Component\TypeInfo\TypeIdentifier;
 #[QueryParameter('filter[owned]', filter: BooleanFilter::class, property: 'owned', description: 'Filter library entries by whether the user owns the game')]
 #[QueryParameter('filter[start_date]', filter: DateFilter::class, property: 'start_date', description: 'Filter library entries by start date, with the eq, gt, lt, gte and lte operators')]
 #[QueryParameter('filter[end_date]', filter: DateFilter::class, property: 'end_date', description: 'Filter library entries by end date, with the eq, gt, lt, gte and lte operators')]
+#[QueryParameter('filter[added_at]', description: 'Filter library entries by the day they were added on the service, or created here when no service reported it, with the gte and lte operators', constraints: ['array:gte,lte'])]
+#[QueryParameter('filter[service_updated_at]', filter: DateFilter::class, property: 'service_updated_at', description: 'Filter library entries by the day they last changed on the service, with the eq, gt, lt, gte and lte operators')]
 #[QueryParameter('filter[rating]', filter: RangeFilter::class, property: 'rating', description: 'Filter library entries by rating, with the gt, lt, gte and lte operators', constraints: ['array:gt,lt,gte,lte'])]
 #[QueryParameter('filter[played_time]', filter: RangeFilter::class, property: 'played_time', description: 'Filter library entries by played time, with the gt, lt, gte and lte operators', constraints: ['array:gt,lt,gte,lte'])]
 #[QueryParameter(
     'sort',
     filter: SortFilter::class,
     description: 'Comma-separated fields to sort by, descending when prefixed with "-" (e.g. "-rating,start_date")',
-    properties: ['start_date', 'end_date', 'rating', 'played_time', 'created_at', 'updated_at', 'review_updated_at', 'likes_count']
+    properties: ['start_date', 'end_date', 'rating', 'played_time', 'created_at', 'updated_at', 'review_updated_at', 'likes_count', 'added_at', 'service_updated_at']
 )]
 class LibraryEntry extends Model
 {
     use HasLikesAndComments;
     use OwnedByAuthenticatedUser;
+
+    /** Collection dates of the external services, filled by the sync. */
+    private const array SERVICE_DATES = ['added_at', 'service_updated_at'];
 
     private const string STATS_VERSION_KEY = 'profile_stats_version:';
 
@@ -123,6 +132,8 @@ class LibraryEntry extends Model
         'rating_details',
         'review',
         'review_spoiler',
+        'added_at',
+        'service_updated_at',
     ];
 
     /** @var array<string, mixed> */
@@ -209,6 +220,57 @@ class LibraryEntry extends Model
                 json_decode($value ?? '{}', true, flags: JSON_THROW_ON_ERROR),
             ) ?: null,
             set: static fn (?array $value): string => json_encode((object) ($value ?? []), JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * Importing the services' dates is not an edit: it would mark a whole library as just updated.
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function performUpdate(Builder $query): bool
+    {
+        $timestamps = $this->timestamps;
+        $this->timestamps = $timestamps && array_diff(array_keys($this->getDirty()), self::SERVICE_DATES) !== [];
+
+        try {
+            return parent::performUpdate($query);
+        } finally {
+            $this->timestamps = $timestamps;
+        }
+    }
+
+    /**
+     * @return Attribute<CarbonImmutable|null, string|null>
+     */
+    protected function addedAt(): Attribute
+    {
+        return self::serviceDate();
+    }
+
+    /**
+     * @return Attribute<CarbonImmutable|null, string|null>
+     */
+    protected function serviceUpdatedAt(): Attribute
+    {
+        return self::serviceDate();
+    }
+
+    /**
+     * A plain day is that day at 00:00 UTC. Converted to the application timezone before storing: the
+     * datetime cast keeps the sent wall clock and drops its offset, so the instant would read back
+     * shifted and the sync would send it again every time. API Platform fills the model before
+     * validating, so an unreadable date is left as it is for the form request to refuse.
+     *
+     * @return Attribute<CarbonImmutable|null, string|null>
+     */
+    private static function serviceDate(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (?string $value): ?CarbonImmutable => $value === null ? null : CarbonImmutable::parse($value),
+            set: static fn (?string $value): ?string => $value === null || strtotime($value) === false
+                ? $value
+                : CarbonImmutable::parse($value, 'UTC')->setTimezone(config('app.timezone'))->toDateTimeString(),
         );
     }
 

@@ -51,6 +51,8 @@ class LibraryEntryFormRequest extends FormRequest
             'data.attributes.owned_platforms_ids.*' => ['integer', 'min:1', 'distinct'],
             'data.attributes.start_date' => ['nullable', 'date'],
             'data.attributes.end_date' => ['nullable', 'date', 'after_or_equal:data.attributes.start_date'],
+            'data.attributes.added_at' => ['nullable', 'string', 'date'],
+            'data.attributes.service_updated_at' => ['nullable', 'string', 'date'],
             'data.attributes.played_time' => ['nullable', 'integer', 'min:0'],
             'data.attributes.rating' => ['nullable', 'numeric:strict', 'between:0,100'],
             'data.attributes.rating_details' => ['bail', 'nullable', 'array', 'max:20', static function (string $attribute, array $value, Closure $fail): void {
