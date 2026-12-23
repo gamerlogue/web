@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs a command of the site in its container: sail-exec COMMAND [ARGS...]. `sail` and its shortcuts
+# (bin/activate) call it. What is not below goes to Docker Compose.
+
+root=$(cd "$(dirname "$0")/.." && pwd) || exit
+
+case "$1" in
+    artisan|php|composer|node|npm|npx|bun|bunx|psql|shell|root-shell|tinker|share|open|debug|test|pest|phpunit|pint)
+        cd "$root" && exec ./vendor/bin/sail "$@" ;;
+    *) exec docker compose --project-directory "$root" "$@" ;;
+esac

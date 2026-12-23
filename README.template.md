@@ -101,12 +101,17 @@ variables below. Those that matter on a deployment:
 
 ## ⛵ Sail environment
 
-`bin/activate` creates aliases that run the tools in the containers, through
-[Laravel Sail](https://laravel.com/docs/sail), so you don't type `./vendor/bin/sail` every time.
+`bin/activate` creates shortcuts that run the tools in the containers, through
+[Laravel Sail](https://laravel.com/docs/sail), so you don't type `./vendor/bin/sail` every time. They work from
+any directory of the project, and `sail help` lists them.
+
+`bin/sail-exec` says what each one runs. [SiteKit](https://gitlab.trust-itservices.com/websites/utils/sitekit#sitekit-shellhook)
+provides the prompt and can activate the environment when you enter the directory; without it, or with one
+that lacks `shell:init`, the commands work the same, apart from `sail help`.
 
 | Command | Runs |
 |---|---|
-| `sail` | Laravel Sail (`sail up -d`, `sail down`, `sail restart`) |
+| `sail` | Docker Compose (`sail up -d`, `sail down`, `sail restart`) and Laravel Sail (`sail artisan`) |
 | `artisan`, `php`, `composer`, `tinker` | in the app container |
 | `node`, `npm`, `bun` | in the app container |
 | `psql` | the PostgreSQL client |
