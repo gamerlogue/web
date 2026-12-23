@@ -8,7 +8,7 @@ flowchart LR
     B["🌍 https://laravel.localhost"] --> L["🔴 laravel<br/>Octane + FrankenPHP"]
     L --> DB[("🐘 pgsql<br/>data, sessions, jobs")] & R[("🔴 redis<br/>cache")]
     Q["📨 queue<br/>queue:work"] & T["⏰ task<br/>schedule:work"] --> DB
-    L -- mail --> M["📬 mailpit<br/>http://localhost:8025"]
+    L -- mail --> M["📬 mailpit<br/>http://mailpit-laravel.localhost"]
 ```
 
 > [!note]
@@ -54,6 +54,12 @@ sail up -d
 </details>
 
 The site answers on `https://<SERVER_NAME>` (`SERVER_NAME` in `.env`, default `laravel.localhost`).
+
+`sail up` puts the site behind the proxy of
+[SiteKit](https://gitlab.trust-itservices.com/websites/utils/sitekit#sitekit-proxyup), so more than one
+can run, each with its own `SERVER_NAME`. There Mailpit is on `http://mailpit-<SERVER_NAME>`, and
+`sail port pgsql 5432` prints the port of the database (`FORWARD_DB_PORT` sets it, to other than 5432).
+Without SiteKit, or with one that lacks `proxy:up`, the site publishes its own ports.
 
 ---
 

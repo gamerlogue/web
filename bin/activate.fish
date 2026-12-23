@@ -52,8 +52,22 @@ mkdir -p ~/.caddy/ca
 
 set -gx VIRTUAL_ENV_PROMPT "(sail) "
 
+# `docker compose`, except that `up` puts the site behind the proxy shared by the local ones, so more
+# than one can run at a time. Without a sitekit that has it, the site publishes its own ports.
+function sail -d "docker compose of the project"
+    if test "$argv[1]" != up
+        docker compose $argv
+    # An unknown command makes sitekit itself exit with 0, its help does not
+    else if sitekit help proxy:up >/dev/null 2>&1
+        set -l compose_file (sitekit proxy:up); or return
+        COMPOSE_FILE="$compose_file" docker compose $argv
+    else
+        echo "⚠️  sitekit is missing or older than the proxy:up command: only one site at a time can run" >&2
+        docker compose $argv
+    end
+end
+
 # Set sail aliases
-alias sail="docker compose"
 alias artisan="./vendor/bin/sail artisan"
 alias php="./vendor/bin/sail php"
 alias composer="./vendor/bin/sail composer"
