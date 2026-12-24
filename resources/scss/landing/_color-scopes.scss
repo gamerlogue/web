@@ -1,0 +1,118 @@
+@use "tokens";
+
+/* ---------- Color scopes ---------- */
+
+/* The opposite scheme, for inverse surfaces: components inside pick it up with no overrides. */
+.scheme-invert {
+  color: var(--md-sys-color-on-surface);
+  color-scheme: dark;
+
+  @include tokens.dark-tokens;
+}
+
+@mixin invert-to-light {
+  color-scheme: light;
+
+  @include tokens.light-tokens;
+}
+
+:root[data-theme="dark"] .scheme-invert {
+  @include invert-to-light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scheme-invert {
+    @include invert-to-light;
+  }
+}
+
+/* The gb link variants render a bare <a>, which keeps the user agent's underline. */
+md-gb-button::part(btn),
+md-gb-chip::part(chip) {
+  text-decoration: none;
+}
+
+/* Container tones for filled cards, which paint surface-container-highest. */
+.tone-primary {
+  --md-sys-color-surface-container-highest: var(--md-sys-color-primary-container);
+}
+
+.tone-tertiary {
+  --md-sys-color-surface-container-highest: var(--md-sys-color-tertiary-container);
+}
+
+.tone-surface {
+  --md-sys-color-surface-container-highest: var(--md-sys-color-surface-container);
+}
+
+/* Non-interactive labels: chips would be focusable buttons that do nothing. */
+.badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+
+  background: var(--md-sys-color-surface-container);
+}
+
+.badge-tertiary {
+  align-self: flex-start;
+  border-radius: 18px;
+  color: var(--md-sys-color-on-tertiary-container);
+  background: var(--md-sys-color-tertiary-container);
+}
+
+.badge-inverse {
+  border-radius: 18px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.badge-on-tertiary {
+  align-self: flex-start;
+  border-radius: 18px;
+  color: var(--md-sys-color-tertiary-container);
+  background: var(--md-sys-color-on-tertiary-container);
+}
+
+.badge-primary {
+  color: var(--md-sys-color-on-primary);
+  background: var(--md-sys-color-primary);
+}
+
+.badge-surface {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+}
+
+.badge-pill {
+  height: 40px;
+  border-radius: 20px;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+}
+
+.badge-small {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.chips,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions {
+  gap: 12px;
+}

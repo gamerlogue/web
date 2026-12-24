@@ -1,0 +1,89 @@
+@use "variables" as *;
+
+/* ---------- Base ---------- */
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  overflow-x: clip;
+
+  font-family: var(--md-ref-typeface-plain);
+  color: var(--md-sys-color-on-surface);
+
+  background: var(--md-sys-color-surface);
+
+  transition: background-color .5s, color .5s;
+}
+
+a {
+  color: var(--md-sys-color-primary);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.container {
+  box-sizing: border-box;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 24px;
+
+  @media (width <= $narrow) {
+    padding-inline: 16px;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-200%);
+
+  padding: 12px 20px;
+  border-radius: 20px;
+
+  color: var(--md-sys-color-on-primary);
+
+  background: var(--md-sys-color-primary);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+.show-compact {
+  display: none;
+}
+
+@media (width <= $compact) {
+  .hide-compact {
+    display: none !important;
+  }
+
+  .show-compact {
+    display: inline-flex;
+  }
+}
+
+@media (width <= $narrow) {
+  .hide-narrow {
+    display: none;
+  }
+}

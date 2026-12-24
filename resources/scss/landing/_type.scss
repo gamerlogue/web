@@ -1,0 +1,84 @@
+/* ---------- Type ---------- */
+
+.display,
+.headline,
+.title-xl,
+.title-l,
+.title-m,
+.title-s,
+.brand span:first-of-type {
+  font-family: var(--md-ref-typeface-brand);
+  font-weight: 800;
+
+}
+
+.display {
+  font-size: clamp(44px, 7vw, 104px);
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: -.04em;
+
+}
+
+.headline {
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -.03em;
+
+}
+
+.title-xl {
+  font-size: clamp(30px, 3.5vw, 44px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -.02em;
+
+}
+
+.title-l {
+  font-size: clamp(28px, 3vw, 36px);
+
+}
+
+.title-m {
+  font-size: 26px;
+}
+
+.title-s {
+  font-size: 22px;
+
+}
+
+.lead {
+  max-width: 560px;
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.muted {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.small {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.accent {
+  color: var(--md-sys-color-primary);
+}
+
+.kicker {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.centered {
+  align-items: center;
+  text-align: center;
+}

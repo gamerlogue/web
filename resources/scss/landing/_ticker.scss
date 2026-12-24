@@ -1,0 +1,43 @@
+/* ---------- Ticker ---------- */
+
+.ticker {
+  rotate: -2deg;
+
+  overflow: hidden;
+
+  width: 110%;
+  margin: -24px -5% 112px;
+  padding: 18px 0;
+
+  color: var(--md-sys-color-on-primary);
+  white-space: nowrap;
+
+  background: var(--md-sys-color-primary);
+}
+
+.marquee {
+  display: inline-flex;
+  gap: 28px;
+  align-items: center;
+
+  padding-right: 28px;
+
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 28px;
+  font-weight: 800;
+
+  animation: marquee 30s linear infinite;
+
+
+  span {
+    display: inline-flex;
+    gap: 28px;
+    align-items: center;
+  }
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: var(--md-sys-color-primary-container);
+  }
+}

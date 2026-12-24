@@ -1,0 +1,552 @@
+@use "variables" as *;
+
+/* ---------- Sections ---------- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin-bottom: 112px;
+
+  @media (width <= $narrow) {
+    margin-bottom: 80px;
+  }
+}
+
+#community {
+  margin-bottom: 64px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  .headline {
+    max-width: 720px;
+  }
+
+  > .lead {
+    max-width: 380px;
+    font-size: 18px;
+  }
+
+  &.centered {
+    flex-direction: column;
+    gap: 18px;
+    align-items: center;
+
+    > .lead {
+      max-width: 640px;
+    }
+  }
+}
+
+/* md-gb-card hosts: layout goes on the card part, the spring hover on the host. */
+.card {
+  --radius: 48px;
+  --pad: 36px;
+  --gap: 14px;
+
+  flex: 1 1 260px;
+
+  min-width: 0;
+
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface);
+
+  &::part(card) {
+    gap: var(--gap);
+    padding: var(--pad);
+    border-radius: var(--radius);
+    transition: border-radius .5s $spring;
+  }
+
+  &:hover {
+    transform: translateY(-8px) rotate(-.6deg);
+  }
+
+  &:hover::part(card) {
+    border-radius: 24px;
+  }
+
+  @media (width <= $narrow) {
+    --pad: 28px;
+  }
+}
+
+.card.tone-primary {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.card.tone-tertiary {
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.bento,
+.pair,
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.card-wide {
+  --gap: 16px;
+  --pad: 40px;
+
+  flex: 2 1 520px;
+  font-size: 17px;
+}
+
+.card-split {
+  &::part(card) {
+    flex-flow: row wrap;
+    gap: 32px;
+    align-items: center;
+  }
+
+  > div:first-child {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.card-small {
+  --gap: 12px;
+  --pad: 32px;
+
+  flex-basis: 240px;
+  font-size: 15px;
+}
+
+.gauges {
+  display: flex;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+}
+
+.gauge-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+
+  width: 96px;
+
+  font-size: 13px;
+  text-align: center;
+}
+
+.gauge {
+  --gauge: var(--to);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+
+  background: conic-gradient(var(--md-sys-color-primary) var(--gauge), var(--md-sys-color-surface-container-low) 0);
+
+  transition: --gauge 1.8s cubic-bezier(.2, .8, .2, 1) .3s;
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+
+    font-size: 24px;
+    font-weight: 800;
+
+    background: var(--md-sys-color-surface-container-highest);
+  }
+}
+
+.card-big {
+  --gap: 18px;
+  --pad: clamp(28px, 4vw, 48px);
+
+  flex-basis: 420px;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.card-deco {
+  position: absolute;
+  top: -70px;
+  right: -70px;
+
+  width: 260px;
+
+  opacity: .16;
+
+  fill: var(--md-sys-color-primary);
+}
+
+.icon-tile {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+
+  color: var(--md-sys-color-on-primary);
+
+  background: var(--md-sys-color-primary);
+}
+
+.terminal {
+  overflow-x: auto;
+
+  padding: 16px 18px;
+  border-radius: 20px;
+
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: nowrap;
+
+  background: var(--md-sys-color-surface-container-lowest);
+
+  span {
+    color: var(--md-sys-color-primary);
+  }
+}
+
+.push-end {
+  margin-top: auto;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 18px;
+  border-radius: 28px;
+
+  color: var(--md-sys-color-on-surface);
+
+  background: var(--md-sys-color-surface);
+}
+
+.flow-node {
+  display: flex;
+  flex: 1 1 80px;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+
+  font-size: 13px;
+  text-align: center;
+
+  small {
+    font-size: 11px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  img {
+    border-radius: 18px;
+  }
+}
+
+.flow-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.flow-device {
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+
+  color: var(--md-sys-color-on-primary);
+
+  background: var(--md-sys-color-primary);
+}
+
+.flow-line path {
+  stroke: var(--md-sys-color-primary);
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+  stroke-width: 3;
+
+  animation: dash .8s linear infinite;
+}
+
+/* Sync, iOS and community panels share the split layout. */
+.brand-panel,
+.ios-panel,
+.community-panel {
+  position: relative;
+
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+
+  padding: clamp(28px, 5vw, 72px);
+  border-radius: 56px;
+
+  .panel-copy,
+  .panel-side {
+    position: relative;
+
+    display: flex;
+    flex: 1 1 360px;
+    flex-direction: column;
+    gap: 20px;
+
+    min-width: 0;
+  }
+
+  .panel-copy {
+    gap: 24px;
+  }
+
+  .lead {
+    max-width: none;
+    color: inherit;
+  }
+}
+
+.panel-deco {
+  position: absolute;
+  top: -140px;
+  right: -120px;
+
+  width: 420px;
+
+  opacity: .18;
+}
+
+.brand-panel {
+  color: var(--on-brand);
+  background: var(--brand);
+
+  .panel-deco {
+    fill: var(--md-sys-color-primary-fixed);
+  }
+
+  .lead,
+  .note p {
+    color: color-mix(in srgb, var(--on-brand) 85%, var(--brand));
+  }
+
+  .kicker {
+    color: var(--md-sys-color-primary-fixed);
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  margin: 0;
+  padding: 0;
+
+  font-size: 17px;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  span {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+
+    font-weight: 800;
+    color: var(--md-sys-color-on-primary-fixed);
+
+    background: var(--md-sys-color-primary-fixed);
+  }
+}
+
+.note {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+
+  padding: 18px 20px;
+  border-radius: 24px;
+
+  font-size: 15px;
+  line-height: 1.5;
+
+  background: var(--brand-2);
+
+  svg {
+    color: var(--md-sys-color-primary-fixed);
+  }
+
+  strong {
+    color: var(--on-brand);
+  }
+}
+
+.service-group {
+  --md-sys-color-surface-container-highest: var(--brand-2);
+  --radius: 32px;
+  --pad: 24px;
+
+  flex: 0 0 auto;
+  color: var(--on-brand);
+}
+
+.platform {
+  --radius: 40px;
+
+  .grow {
+    flex: 1;
+    font-size: 15px;
+  }
+
+  md-gb-button {
+    align-self: flex-start;
+  }
+
+  h3 {
+    font-size: 28px;
+  }
+}
+
+.platform-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.platform-icon {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 72px;
+  height: 72px;
+
+  svg:first-child {
+    position: absolute;
+    inset: 0;
+    width: 72px;
+    height: 72px;
+  }
+
+  svg:last-child {
+    position: relative;
+  }
+}
+
+/* Fixed roles keep the same light tint in both themes, as in the mockup. */
+.tint-primary {
+  color: var(--md-sys-color-on-primary-fixed);
+  fill: var(--md-sys-color-primary-fixed);
+}
+
+.tint-tertiary {
+  color: var(--md-sys-color-on-tertiary-fixed);
+  fill: var(--md-sys-color-tertiary-fixed);
+}
+
+.tint-secondary {
+  color: var(--md-sys-color-on-secondary-fixed);
+  fill: var(--md-sys-color-secondary-fixed);
+}
+
+.tint-neutral {
+  color: var(--md-sys-color-on-secondary-fixed);
+  fill: var(--md-sys-color-secondary-fixed-dim);
+}
+
+.ios-panel {
+  gap: 40px;
+  align-items: center;
+
+  border-radius: 56px 20px 56px 56px;
+
+  color: var(--md-sys-color-on-tertiary-container);
+
+  background: var(--md-sys-color-tertiary-container);
+
+  .panel-copy {
+    flex-basis: 420px;
+    gap: 18px;
+  }
+
+  .panel-side {
+    flex-basis: 340px;
+    gap: 12px;
+  }
+
+  .panel-deco {
+    inset: auto auto -150px -110px;
+    width: 360px;
+    opacity: .25;
+    fill: var(--md-sys-color-on-tertiary-container);
+  }
+}
+
+.option {
+  --radius: 32px;
+  --pad: 24px;
+  --gap: 6px;
+
+  flex: 0 0 auto;
+  font-size: 15px;
+}
+
+.community-panel {
+  gap: 32px;
+  align-items: center;
+  justify-content: space-between;
+
+  border-radius: 56px 56px 56px 20px;
+
+  color: var(--md-sys-color-on-secondary-container);
+
+  background: var(--md-sys-color-secondary-container);
+
+  .panel-copy {
+    flex-basis: 440px;
+    gap: 16px;
+  }
+}

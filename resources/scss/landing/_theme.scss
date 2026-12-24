@@ -1,0 +1,47 @@
+@use "tokens";
+
+/* ---------- Theme ---------- */
+
+:root {
+  --md-ref-typeface-brand: var(--font-google-sans-flex);
+  --md-ref-typeface-plain: var(--font-google-sans-flex);
+  --shadow: rgb(26 28 21 / 22%);
+  --frame: var(--md-sys-color-on-surface);
+
+  /* The sync panel: primary in light, primary container in dark, as in the mockup. */
+  --brand: var(--md-sys-color-primary);
+  --on-brand: var(--md-sys-color-on-primary);
+  --brand-2: var(--md-sys-color-on-primary-fixed-variant);
+
+  color-scheme: light;
+
+  @include tokens.light-tokens;
+}
+
+@mixin dark {
+  --shadow: rgb(0 0 0 / 50%);
+  --frame: var(--md-sys-color-outline-variant);
+  --brand: var(--md-sys-color-primary-container);
+  --on-brand: var(--md-sys-color-on-primary-container);
+  --brand-2: var(--md-sys-color-on-primary);
+
+  color-scheme: dark;
+
+  @include tokens.dark-tokens;
+}
+
+:root[data-theme="dark"] {
+  @include dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark;
+  }
+}
+
+@property --gauge {
+  inherits: false;
+  initial-value: 0deg;
+  syntax: '<angle>';
+}

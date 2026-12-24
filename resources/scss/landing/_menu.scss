@@ -1,0 +1,92 @@
+/* ---------- Menu ---------- */
+
+.menu-sheet {
+  inset: 8px 8px 8px auto;
+
+  overflow-y: auto;
+  flex-direction: column;
+  gap: 8px;
+
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 40px));
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 36px;
+
+  color: var(--md-sys-color-on-surface);
+
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 30%);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 45%);
+    animation: fade-in .3s both;
+  }
+
+  &[open] {
+    display: flex;
+    animation: slide-in .55s cubic-bezier(.2, 1.1, .3, 1) both;
+  }
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 12px 8px;
+}
+
+.menu-list {
+  --md-list-container-color: transparent;
+  --md-list-item-label-text-size: 18px;
+  --md-list-item-label-text-weight: 600;
+  --md-list-item-one-line-container-height: 60px;
+  --md-list-item-leading-icon-color: currentcolor;
+
+  padding: 0;
+
+  md-list-item {
+    overflow: hidden;
+    border-radius: 30px;
+
+    &:first-child {
+      --md-list-item-label-text-color: var(--md-sys-color-on-primary-container);
+      --md-list-item-leading-icon-color: var(--md-sys-color-on-primary-container);
+
+      background: var(--md-sys-color-primary-container);
+    }
+  }
+}
+
+.menu-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 28px;
+
+  background: var(--md-sys-color-surface-container);
+
+  .kicker {
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .chip-row {
+    justify-content: flex-start;
+  }
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin-top: auto;
+  padding-top: 12px;
+}

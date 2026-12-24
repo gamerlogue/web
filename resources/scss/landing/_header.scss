@@ -1,0 +1,134 @@
+@use "variables" as *;
+
+/* ---------- Header ---------- */
+
+.site-header {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+
+  background: color-mix(in srgb, var(--md-sys-color-surface) 86%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+/* Lifts off the page once it scrolls; without scroll timelines it just stays flat. */
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 120px;
+  }
+}
+
+.header-inner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+
+  padding-block: 12px;
+}
+
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+
+  img {
+    border-radius: 14px;
+  }
+
+  span:first-of-type {
+    font-size: 24px;
+    letter-spacing: -.02em;
+  }
+}
+
+.brand-small {
+  gap: 10px;
+
+  img {
+    border-radius: 10px;
+  }
+
+  span:first-of-type {
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.brand-menu span:first-of-type {
+  font-size: 20px;
+}
+
+.main-nav,
+.header-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.header-actions {
+  gap: 8px;
+}
+
+/* The theme button shows the icon of the current choice; "system" until the script runs. */
+[data-theme-trigger] [data-shows] {
+  display: none;
+}
+
+@each $theme in system, light, dark {
+  [data-theme-trigger][data-current="#{$theme}"] [data-shows="#{$theme}"] {
+    display: block;
+  }
+}
+
+[data-theme-trigger]:not([data-current]) [data-shows="system"] {
+  display: block;
+}
+
+.flag {
+  flex-shrink: 0;
+}
+
+/* Open and close: fade always, expand from the top edge unless motion is reduced. */
+.popup-menu {
+  opacity: 0;
+  transition:
+    opacity .2s,
+    scale .3s $spring,
+    display .3s allow-discrete,
+    overlay .3s allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform-origin: top;
+    scale: 1 .6;
+
+    &:popover-open {
+      scale: 1;
+
+      @starting-style {
+        scale: 1 .6;
+      }
+    }
+  }
+}
+
+/* Without anchor positioning the popover would open mid-screen: pin it under the header. */
+@supports not (position-area: end span-end) {
+  .header-menu:popover-open {
+    inset: 68px 16px auto auto;
+    margin: 0;
+  }
+}

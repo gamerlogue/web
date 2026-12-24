@@ -1,0 +1,175 @@
+@use "variables" as *;
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: center;
+
+  padding-block: 40px 96px;
+}
+
+.hero-copy {
+  display: flex;
+  flex: 1 1 480px;
+  flex-direction: column;
+  gap: 28px;
+
+  min-width: 0;
+}
+
+.underlined {
+  position: relative;
+  display: inline-block;
+  color: var(--md-sys-color-primary);
+
+  svg {
+    position: absolute;
+    bottom: -.12em;
+    left: 0;
+
+    overflow: visible;
+
+    width: 100%;
+    height: .22em;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--md-sys-color-primary);
+    stroke-linecap: round;
+    stroke-width: 7;
+  }
+}
+
+.hero-stage {
+  position: relative;
+
+  display: flex;
+  flex: 1 1 480px;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 780px;
+
+  @media (width <= $narrow) {
+    min-height: 0;
+  }
+}
+
+.stage-blob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+
+  width: min(580px, 110%);
+
+  fill: var(--md-sys-color-primary-container);
+}
+
+.stage-flower {
+  position: absolute;
+  top: 2%;
+  right: 0;
+
+  width: 140px;
+
+  fill: var(--md-sys-color-tertiary-container);
+}
+
+.stage-sunny {
+  position: absolute;
+  bottom: 14%;
+  left: 2%;
+
+  width: 88px;
+
+  fill: var(--md-sys-color-primary);
+
+  animation-delay: -2s;
+}
+
+.float-card {
+  position: absolute;
+  z-index: 2;
+
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  box-shadow: 0 12px 32px var(--shadow);
+}
+
+.float-release {
+  right: -12px;
+  bottom: 26%;
+
+  align-items: flex-start;
+
+  width: 230px;
+  padding: 14px 16px;
+  border-radius: 24px;
+
+  background: var(--md-sys-color-surface-container-high);
+
+  animation-delay: -1s;
+
+  svg {
+    color: var(--md-sys-color-primary);
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  strong {
+    font-size: 14px;
+  }
+}
+
+.float-import {
+  top: 24%;
+  left: -8px;
+
+  padding: 12px 16px;
+  border-radius: 20px;
+
+  color: var(--md-sys-color-on-primary-container);
+
+  background: var(--md-sys-color-primary-container);
+
+  animation-delay: -3s;
+}
+
+.chip-row {
+  position: relative;
+  z-index: 1;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-autoplay] {
+  &[data-playing="true"] .when-paused,
+  &:not([data-playing="true"]) .when-playing {
+    display: none;
+  }
+}
