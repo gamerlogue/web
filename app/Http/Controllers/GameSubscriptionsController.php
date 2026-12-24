@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Console\Commands\SyncGameSubscriptions;
-use App\Traits\MatchesGameSites;
+use App\Traits\CachesSiteLookups;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -29,7 +29,7 @@ use MariusGelez\IGDBLaravel\Builder;
  */
 class GameSubscriptionsController
 {
-    use MatchesGameSites;
+    use CachesSiteLookups;
 
     /** IGDB's external_game_source for Steam, which is how ITAD finds a game. */
     private const int STEAM_SOURCE = 1;

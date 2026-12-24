@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Traits\CachesSiteLookups;
 use App\Traits\MatchesGameSites;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
@@ -27,6 +28,7 @@ use MariusGelez\IGDBLaravel\Models\Game;
  */
 class TimeToBeatController
 {
+    use CachesSiteLookups;
     use MatchesGameSites;
 
     private const string HLTB = 'https://howlongtobeat.com';

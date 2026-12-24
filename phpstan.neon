@@ -7,13 +7,3 @@ parameters:
 
     level: 6
     parseModelCastsMethod: true
-
-    # MatchesGameSites is shared by classes that need different parts of it, and a trait's constants
-    # are reported against every class using them: the subscriptions pair needs one each.
-    ignoreErrors:
-        -
-            message: '#^Constant App\\Console\\Commands\\SyncGameSubscriptions\:\:MISS_TTL is unused\.$#'
-            path: app/Console/Commands/SyncGameSubscriptions.php
-        -
-            message: '#^Constant App\\Http\\Controllers\\GameSubscriptionsController\:\:USER_AGENT is unused\.$#'
-            path: app/Http/Controllers/GameSubscriptionsController.php

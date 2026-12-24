@@ -196,6 +196,23 @@ test('a site that answers 429 is left alone for its Retry-After', function () {
     expect(sentTo('game/search'))->toBe(2);
 });
 
+test('a Retry-After is read as an HTTP date too, and never honoured past an hour', function (Closure $retryAfter, int $minutes) {
+    $this->freezeSecond();
+    fakeReviewSites(['opencritic-api.p.rapidapi.com/game/search*' => Http::response('', 429, ['Retry-After' => $retryAfter()])]);
+
+    $this->getJson('/api/games/1145/review_scores')->assertJsonPath('opencritic', null);
+    $this->travel($minutes - 1)->minutes();
+    $this->getJson('/api/games/1146/review_scores');
+    expect(sentTo('game/search'))->toBe(1);
+
+    $this->travel(2)->minutes();
+    $this->getJson('/api/games/1146/review_scores');
+    expect(sentTo('game/search'))->toBe(2);
+})->with([
+    'an HTTP date' => [fn (): string => now()->addMinutes(10)->toRfc7231String(), 10],
+    'over an hour' => [fn (): string => '86400', 60],
+]);
+
 test('with the searches spent, only games already matched reach OpenCritic', function () {
     fakeReviewSites(['opencritic-api.p.rapidapi.com/game/search*' => Http::response(
         [['id' => 9134, 'name' => 'Hades', 'dist' => 0]],
