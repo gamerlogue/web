@@ -14,10 +14,16 @@ class AssetLinksController
 {
     public function __invoke(): JsonResponse
     {
-        $statements = 'services.native_auth.android_apps'
-                |> config(...)
-                |> (fn ($x) => array_map(static fn (array $app): array => ['relation' => ['delegate_permission/common.handle_all_urls'], 'target' => ['namespace' => 'android_app', 'package_name' => $app['package'], 'sha256_cert_fingerprints' => $app['fingerprints']]], $x))
-                |> array_values(...);
+        /** @var array<int, array{package: string, fingerprints: list<string>}> $apps */
+        $apps = config('services.native_auth.android_apps');
+        $statements = array_values(array_map(static fn (array $app): array => [
+            'relation' => ['delegate_permission/common.handle_all_urls'],
+            'target' => [
+                'namespace' => 'android_app',
+                'package_name' => $app['package'],
+                'sha256_cert_fingerprints' => $app['fingerprints'],
+            ],
+        ], $apps));
 
         abort_if($statements === [], 404);
 
