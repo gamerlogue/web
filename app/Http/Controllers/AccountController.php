@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AccountSetting;
 use App\Models\Comment;
 use App\Models\Follow;
 use App\Models\GameList;
@@ -75,6 +76,7 @@ class AccountController
             'followers' => $user->followers()->pluck('users.id'),
             'blocked' => $user->blocks()->pluck('blocked_id'),
             'reports' => Report::where('user_id', $user->id)->get(['reportable_type', 'reportable_id', 'reason', 'note', 'created_at']),
+            'settings' => (object) AccountSetting::where('user_id', $user->id)->whereNotNull('value')->pluck('value', 'key')->all(),
         ], headers: ['Content-Disposition' => 'attachment; filename="gamerlogue-export.json"']);
     }
 

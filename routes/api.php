@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\BroadcastingKeyController;
 use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\GameSubscriptionsController;
@@ -68,4 +69,9 @@ Route::post('/device-tokens', DeviceTokenController::class)->middleware('auth:sa
 Route::middleware('auth:sanctum')->controller(AccountController::class)->group(static function (): void {
     Route::delete('/account', 'destroy');
     Route::get('/account/export', 'export');
+});
+
+Route::middleware(['auth:sanctum', 'throttle:120,1,account-settings:'])->controller(AccountSettingsController::class)->group(static function (): void {
+    Route::get('/account/settings', 'index');
+    Route::patch('/account/settings', 'update');
 });
