@@ -7,8 +7,10 @@ use App\Enums\Visibility;
 use App\Models\Comment;
 use App\Models\GameList;
 use App\Models\LibraryEntry;
+use App\Models\ListItem;
 use App\Models\Reaction;
 use App\Models\User;
+use App\Models\UserBlock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -240,6 +242,33 @@ test('comments list without one query per comment', function () {
         ->assertJsonCount(5, 'data');
 
     expect(count(DB::getQueryLog()))->toBeLessThan(15);
+});
+
+test('an included parent comment or list carries the counters of the viewer', function () {
+    [$owner, $viewer, $blocked] = User::factory()->count(3)->create();
+    $list = GameList::factory()->for($owner)->create();
+    ListItem::factory()->for($list, 'list')->count(2)->create();
+    $root = (int) comment($owner, 'list', $list->id)->assertCreated()->json('data.id');
+    comment($viewer, 'comment', $root)->assertCreated();
+    comment($blocked, 'comment', $root)->assertCreated();
+    react($viewer, 'comment', $root, '❤️')->assertCreated();
+    react($blocked, 'comment', $root, 'like')->assertCreated();
+    actingAsNative($viewer);
+    UserBlock::create(['blocked_id' => $blocked->id]);
+    $viewer->forgetBlockedUserIds();
+
+    $replies = actingAsNative($viewer)
+        ->getJson("/api/comments?filter[commentable_type]=comment&filter[commentable_id]={$root}&include=commentable", jsonApiHeaders())
+        ->assertOk()->assertJsonCount(1, 'data')->json('included');
+    expect(collect($replies)->firstWhere('type', 'Comment')['attributes'])
+        ->toMatchArray(['replies_count' => 1, 'my_reaction' => '❤️'])
+        ->and(collect($replies)->firstWhere('type', 'Comment')['attributes']['reactions_summary'])->toHaveCount(2);
+
+    $comments = actingAsNative($viewer)
+        ->getJson("/api/comments?filter[commentable_type]=list&filter[commentable_id]={$list->id}&include=commentable", jsonApiHeaders())
+        ->assertOk()->assertJsonPath('data.0.attributes.replies_count', 1)->json('included');
+    expect(collect($comments)->firstWhere('type', 'List')['attributes'])
+        ->toMatchArray(['items_count' => 2, 'comments_count' => 1, 'likes_count' => 0]);
 });
 
 test('comments can be reported', function () {

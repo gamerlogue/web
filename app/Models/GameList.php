@@ -19,6 +19,7 @@ use App\Models\Concerns\OwnedByAuthenticatedUser;
 use App\Observers\GameListObserver;
 use Database\Factories\GameListFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -116,7 +117,17 @@ class GameList extends Model
     }
 
     /**
-     * Counted by the query (withCount) on reads; a write response counts on its own.
+     * Every counter a list document shows: its items, likes and comments.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeWithCounters(Builder $query): void
+    {
+        $query->withCount('items')->withInteractionCounts();
+    }
+
+    /**
+     * Counted by the query (withCounters) on reads; a write response counts on its own.
      *
      * @return Attribute<int, never>
      */

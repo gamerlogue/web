@@ -212,7 +212,7 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
     private function lists(Builder $builder, array $uriVariables, Operation $operation): Builder
     {
         // The JSON:API document links every list to its owner and items, included or not.
-        $builder->withCount('items')->with(['user' => $this->socialContext(...), 'items'])->withInteractionCounts();
+        $builder->withCounters()->with(['user' => $this->socialContext(...), 'items']);
         if ($uriVariables !== []) {
             $this->assertProfileVisible(GameList::find($uriVariables['id'])?->user);
 
@@ -244,7 +244,7 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
     private function listItems(Builder $builder, array $uriVariables, Operation $operation): Builder
     {
         // An included list carries its items_count and its own item linkage.
-        $builder->with(['list' => static fn ($list) => $list->withCount('items')->withInteractionCounts(), 'list.items']);
+        $builder->with(['list' => static fn ($list) => $list->withCounters(), 'list.items']);
         $listId = $uriVariables === [] ? $this->parameter($operation, 'filter[list]') : ListItem::find($uriVariables['id'])?->list_id;
         if ($listId === null) {
             return $builder->whereHas('list', static fn (Builder $list) => $list->where('user_id', auth()->id()));
@@ -343,7 +343,7 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                     },
                     GameList::class => static function (Builder $list): void {
                         /** @var Builder<GameList> $list */
-                        $list->withCount('items')->withInteractionCounts();
+                        $list->withCounters();
                     },
                     LibraryEntry::class => static function (Builder $entry): void {
                         /** @var Builder<LibraryEntry> $entry */
@@ -411,8 +411,12 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
         }
 
         $blocked = $viewer->blockedUserIds();
+        // The comments listed and the comment they reply to show the same counters.
+        $withCounters = static fn (Builder $comments): Builder => $comments->with('reactionCounts')
+            ->withCount(['comments as replies_count' => static fn (Builder $replies) => $replies->whereNotIn('user_id', $blocked)])
+            ->withMax(['reactions as my_reaction' => static fn (Builder $reactions) => $reactions->where('user_id', $viewer->id)], 'type');
 
-        return $builder->whereNotIn('user_id', $blocked)
+        return $withCounters($builder->whereNotIn('user_id', $blocked)
             ->with([
                 'user' => $this->socialContext(...),
                 'commentable' => static fn (MorphTo $commentable) => $commentable->constrain([
@@ -422,18 +426,11 @@ final class OwnedResourcesExtension implements QueryExtensionInterface
                     },
                     GameList::class => static function (Builder $list): void {
                         /** @var Builder<GameList> $list */
-                        $list->withCount('items')->withInteractionCounts();
+                        $list->withCounters();
                     },
-                    Comment::class => static function (Builder $comment) use ($blocked, $viewer): void {
-                        $comment->with('reactionCounts')
-                            ->withCount(['comments as replies_count' => static fn (Builder $replies) => $replies->whereNotIn('user_id', $blocked)])
-                            ->withMax(['reactions as my_reaction' => static fn (Builder $reactions) => $reactions->where('user_id', $viewer->id)], 'type');
-                    },
+                    Comment::class => $withCounters,
                 ]),
-                'reactionCounts',
-            ])
-            ->withCount(['comments as replies_count' => static fn (Builder $replies) => $replies->whereNotIn('user_id', $blocked)])
-            ->withMax(['reactions as my_reaction' => static fn (Builder $reactions) => $reactions->where('user_id', $viewer->id)], 'type');
+            ]));
     }
 
     /**
