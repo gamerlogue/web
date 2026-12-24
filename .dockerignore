@@ -32,9 +32,6 @@
 **/resources/ts/routes
 **/resources/ts/wayfinder
 
-### Laravel Typescriptable ###
-**/resources/ts/typings/typescriptable
-
 ### IntelliJ Github Copilot ###
 **/.idea/copilot*.xml
 
