@@ -767,7 +767,8 @@ a game IGDB does not know is `404`.
 The game's averages on Metacritic and OpenCritic, looked up by the server from the IGDB game's name
 (fetched by the server itself, never taken from the client, so a cache entry can't be poisoned)
 and, to tell same-named games apart, its first release year. A site with no match is `null`; a
-site that fails is `null` too, not an error for the whole response. Inside a site, `critics` and
+site that fails, or answers in a shape the server cannot read, is `null` too, not an error for the
+whole response. Inside a site, `critics` and
 `users` are each `null` when the site has no such score yet.
 
 A score is `{score, count, url}`: `score` 0–100 (sites on a 0–10 scale are multiplied by 10), `count`

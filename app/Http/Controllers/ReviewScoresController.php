@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Exceptions\QuotaExhaustedException;
+use App\Exceptions\UnexpectedResponseException;
 use App\Traits\CachesSiteLookups;
 use App\Traits\MatchesGameSites;
 use Carbon\CarbonInterface;
@@ -95,6 +96,7 @@ class ReviewScoresController
      *
      * @throws ConnectionException
      * @throws RequestException
+     * @throws UnexpectedResponseException
      */
     private function metacritic(string $name, ?int $year): ?array
     {
@@ -103,7 +105,11 @@ class ReviewScoresController
             ->throw()
             ->collect('data.items')
             ->where('type', 'game-title')
-            ->map(static fn (array $item): array => ['title' => (string) $item['title'], 'year' => $item['premiereYear'] ?? null, 'slug' => (string) $item['slug']]);
+            ->map(static fn (mixed $item): array => [
+                'title' => (string) self::field($item, 'title'),
+                'year' => is_numeric($item['premiereYear'] ?? null) ? (int) $item['premiereYear'] : null,
+                'slug' => (string) self::field($item, 'slug'),
+            ]);
         $match = self::pick($items->all(), $name, $year);
         if ($match === null) {
             return null;
@@ -120,8 +126,10 @@ class ReviewScoresController
 
         // The user stats without a platform are the lead platform's only, and Metacritic has no
         // aggregate across platforms: this one weighs each platform's average by its ratings.
-        /** @var list<string> $platforms */
-        $platforms = data_get($product, 'data.item.platforms.*.slug', []);
+        $platforms = array_map(
+            static fn (mixed $platform): string => (string) self::field($platform, 'slug'),
+            data_get($product, 'data.item.platforms.*', []),
+        );
         $platformStats = collect(self::successful(Http::pool(fn (Pool $pool): array => array_map(
             fn (string $platform): mixed => $this->metacriticRequest($pool)->get("/reviews/metacritic/user/games/{$slug}/platform/{$platform}/stats/web"),
             $platforms,
@@ -150,6 +158,7 @@ class ReviewScoresController
      * @throws ConnectionException
      * @throws RequestException
      * @throws QuotaExhaustedException
+     * @throws UnexpectedResponseException
      */
     private function openCritic(int $igdbId, string $name, ?int $year): ?array
     {
@@ -167,14 +176,14 @@ class ReviewScoresController
                 ->get('game/search', ['criteria' => $name])
                 ->throw()
                 ->collect()
-                ->filter(static fn (array $result): bool => self::sameTitle((string) $result['name'], $name));
+                ->filter(static fn (mixed $result): bool => self::sameTitle((string) self::field($result, 'name'), $name));
             // Search results carry no release date: only the details tell same-named games apart.
             $details = collect(self::successful(Http::pool(fn (Pool $pool): array => $candidates
-                ->map(fn (array $result): mixed => $this->openCriticRequest($pool)->get("game/{$result['id']}"))
+                ->map(fn (array $result): mixed => $this->openCriticRequest($pool)->get('game/' . self::field($result, 'id')))
                 ->all())))
                 ->map(static fn (Response $response): array => [
                     'title' => (string) $response->json('name'),
-                    'year' => $response->json('firstReleaseDate') === null ? null : Carbon::parse($response->json('firstReleaseDate'))->year,
+                    'year' => $response->json('firstReleaseDate') === null ? null : Carbon::parse(self::field($response->json(), 'firstReleaseDate'))->year,
                     'game' => $response->json(),
                 ]);
             $match = self::pick($details->all(), $name, $year);
@@ -182,7 +191,7 @@ class ReviewScoresController
                 return null;
             }
             $game = $details[$match]['game'];
-            Cache::put($idKey, (int) $game['id'], self::OPENCRITIC_ID_TTL);
+            Cache::put($idKey, (int) self::field($game, 'id'), self::OPENCRITIC_ID_TTL);
         }
 
         $score = $game['topCriticScore'] ?? -1;
@@ -192,7 +201,7 @@ class ReviewScoresController
                 'score' => (int) round($score),
                 // The reviews behind the Top Critic Average, not every review.
                 'count' => (int) ($game['numTopCriticReviews'] ?? 0),
-                'url' => $game['url'] . '/reviews',
+                'url' => self::field($game, 'url') . '/reviews',
             ] : null,
             // OpenCritic publishes no player average.
             'users' => null,

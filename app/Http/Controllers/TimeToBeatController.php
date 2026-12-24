@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\UnexpectedResponseException;
 use App\Traits\CachesSiteLookups;
 use App\Traits\MatchesGameSites;
 use Carbon\CarbonInterface;
@@ -52,6 +53,7 @@ class TimeToBeatController
      *
      * @throws ConnectionException
      * @throws RequestException
+     * @throws UnexpectedResponseException
      */
     private function howLongToBeat(string $name, ?int $year): ?array
     {
@@ -62,8 +64,8 @@ class TimeToBeatController
             ->post('/api/search/site', self::searchBody($name))
             ->throw()
             ->collect('data')
-            ->map(static fn (array $game): array => [
-                'title' => (string) $game['game_name'],
+            ->map(static fn (mixed $game): array => [
+                'title' => (string) self::field($game, 'game_name'),
                 // 0 when HLTB has no release year.
                 'year' => ($game['release_world'] ?? 0) > 0 ? (int) $game['release_world'] : null,
                 'game' => $game,

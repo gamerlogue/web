@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Traits;
 
 use App\Exceptions\QuotaExhaustedException;
+use App\Exceptions\UnexpectedResponseException;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -27,7 +29,8 @@ trait CachesSiteLookups
 
     /**
      * A match is kept for a day, a miss for $missTtl. A timeout, a 5xx, a 429 or a spent quota is
-     * not kept: the next request tries again, after the Retry-After of a 429 that has one.
+     * not kept: the next request tries again, after the Retry-After of a 429 that has one. An answer
+     * of an unexpected shape is kept like a miss: asking again would only get the same.
      *
      * @template TResult of array
      *
@@ -50,11 +53,11 @@ trait CachesSiteLookups
             $scores = $lookup();
         } catch (QuotaExhaustedException) {
             return null;
-        } catch (ConnectionException|RequestException $exception) {
+        } catch (ConnectionException|RequestException|UnexpectedResponseException|InvalidFormatException $exception) {
             Log::warning('Review site lookup failed', ['site' => $site, 'igdb_id' => $igdbId, 'exception' => $exception]);
             $transient = $exception instanceof ConnectionException
-                || $exception->response->serverError()
-                || $exception->response->tooManyRequests();
+                || ($exception instanceof RequestException
+                    && ($exception->response->serverError() || $exception->response->tooManyRequests()));
             if ($exception instanceof RequestException && $exception->response->tooManyRequests() && $exception->response->hasHeader('Retry-After')) {
                 $retryAfter = self::parseRetryAfter($exception->response->header('Retry-After'));
                 if ($retryAfter !== null) {
@@ -72,6 +75,21 @@ trait CachesSiteLookups
         Cache::put($key, ['scores' => $scores], $scores === null ? $missTtl : self::HIT_TTL);
 
         return $scores;
+    }
+
+    /**
+     * A field the lookup cannot do without, from a row of a site's answer.
+     *
+     * @throws UnexpectedResponseException
+     */
+    private static function field(mixed $row, string $key): int|string
+    {
+        $value = is_array($row) ? ($row[$key] ?? null) : null;
+        if (! is_int($value) && ! is_string($value)) {
+            throw new UnexpectedResponseException("The answer has no usable `{$key}`.");
+        }
+
+        return $value;
     }
 
     /**

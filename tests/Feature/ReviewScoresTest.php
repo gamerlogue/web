@@ -176,6 +176,23 @@ test('a site that fails does not fail the other', function () {
     $this->getJson('/api/games/1145/review_scores')->assertOk()->assertExactJson(['metacritic' => null, 'opencritic' => hadesOnOpenCritic()]);
 });
 
+test('a site whose answer changed shape is null and does not fail the other', function (string $pattern, mixed $body, string $failing, string $working) {
+    fakeReviewSites([$pattern => Http::response($body)]);
+
+    $this->getJson('/api/games/1145/review_scores')
+        ->assertOk()
+        ->assertJsonPath($failing, null)
+        ->assertJsonPath("{$working}.critics.score", 93);
+})->with([
+    'Metacritic search without titles' => ['backend.metacritic.com/finder/*', ['data' => ['items' => [['type' => 'game-title', 'slug' => 'hades']]]], 'metacritic', 'opencritic'],
+    'Metacritic search without slugs' => ['backend.metacritic.com/finder/*', ['data' => ['items' => [['type' => 'game-title', 'title' => 'Hades', 'premiereYear' => 2020]]]], 'metacritic', 'opencritic'],
+    'Metacritic platforms without slugs' => ['backend.metacritic.com/composer/*', ['components' => [['meta' => ['componentName' => 'product'], 'data' => ['item' => ['platforms' => [['name' => 'PC']]]]]]], 'metacritic', 'opencritic'],
+    'OpenCritic search without names' => ['opencritic-api.p.rapidapi.com/game/search*', [['id' => 9134]], 'opencritic', 'metacritic'],
+    'OpenCritic search answering a message' => ['opencritic-api.p.rapidapi.com/game/search*', ['message' => 'Hello'], 'opencritic', 'metacritic'],
+    'OpenCritic game without a url' => ['opencritic-api.p.rapidapi.com/game/9134', ['id' => 9134, 'name' => 'Hades', 'firstReleaseDate' => '2020-09-17', 'topCriticScore' => 92], 'opencritic', 'metacritic'],
+    'OpenCritic game with an unreadable date' => ['opencritic-api.p.rapidapi.com/game/9134', ['id' => 9134, 'name' => 'Hades', 'firstReleaseDate' => 'soon™'], 'opencritic', 'metacritic'],
+]);
+
 test('without a RapidAPI key OpenCritic is null and never called', function () {
     config()->set('services.opencritic.rapidapi_key', null);
     fakeReviewSites();
