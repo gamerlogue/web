@@ -13,6 +13,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use MariusGelez\IGDBLaravel\Exceptions\AuthenticationException;
 use Throwable;
 
 /**
@@ -28,9 +29,10 @@ trait CachesSiteLookups
     private const int MAX_RETRY_AFTER = 3_600;
 
     /**
-     * A match is kept for a day, a miss for $missTtl. A timeout, a 5xx, a 429 or a spent quota is
-     * not kept: the next request tries again, after the Retry-After of a 429 that has one. An answer
-     * of an unexpected shape is kept like a miss: asking again would only get the same.
+     * A match is kept for a day, a miss for $missTtl. A timeout, a 5xx, a 429, a spent quota or
+     * IGDB refusing its token is not kept: the next request tries again, after the Retry-After of a
+     * 429 that has one. An answer of an unexpected shape is kept like a miss: asking again would
+     * only get the same.
      *
      * @template TResult of array
      *
@@ -53,9 +55,10 @@ trait CachesSiteLookups
             $scores = $lookup();
         } catch (QuotaExhaustedException) {
             return null;
-        } catch (ConnectionException|RequestException|UnexpectedResponseException|InvalidFormatException $exception) {
+        } catch (AuthenticationException|ConnectionException|RequestException|UnexpectedResponseException|InvalidFormatException $exception) {
             Log::warning('Review site lookup failed', ['site' => $site, 'igdb_id' => $igdbId, 'exception' => $exception]);
-            $transient = $exception instanceof ConnectionException
+            $transient = $exception instanceof AuthenticationException
+                || $exception instanceof ConnectionException
                 || ($exception instanceof RequestException
                     && ($exception->response->serverError() || $exception->response->tooManyRequests()));
             if ($exception instanceof RequestException && $exception->response->tooManyRequests() && $exception->response->hasHeader('Retry-After')) {

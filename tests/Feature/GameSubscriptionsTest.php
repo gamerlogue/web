@@ -362,6 +362,19 @@ test('a failing ITAD leaves the stores answer alone', function () {
         ->assertExactJson([['service' => 'playstation_plus', 'tiers' => ['extra', 'premium']]]);
 });
 
+test('IGDB refusing the server its token leaves the stores answer alone, and is asked again', function () {
+    Cache::forget('igdb_cache.access_token');
+    Cache::forever(SyncGameSubscriptions::snapshotKey('US'), [1145 => ['xbox_game_pass' => ['ultimate']]]);
+    fakeItad([['id' => 1, 'name' => 'EA Play Pro', 'leaving' => null]], [
+        'id.twitch.tv/*' => Http::sequence()->push('', 503)->push(['access_token' => 'test-token', 'expires_in' => 3600]),
+    ]);
+
+    $this->getJson('/api/games/1145/subscriptions')
+        ->assertOk()
+        ->assertExactJson([['service' => 'xbox_game_pass', 'tiers' => ['ultimate']]]);
+    $this->getJson('/api/games/1145/subscriptions')->assertOk()->assertJsonPath('1.service', 'ea_play');
+});
+
 test('without a key ITAD is never called', function () {
     Cache::forever(SyncGameSubscriptions::snapshotKey('US'), [1145 => ['xbox_game_pass' => ['ultimate']]]);
 
