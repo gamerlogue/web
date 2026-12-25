@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Sync the laravel/laravel skeleton by applying the upstream diff since the last sync,
+# without merging upstream history. The last synced commit is read from the
+# `Upstream-Sync: laravel/laravel@<sha>` trailer of the latest sync commit.
+# Usage: bin/sync-laravel-upstream [branch]   (default: 13.x)
+set -euo pipefail
+
+branch="${1:-13.x}"
+
+git diff --quiet HEAD || { echo "Working tree not clean, commit or stash first." >&2; exit 1; }
+
+git remote get-url laravel >/dev/null 2>&1 || git remote add laravel https://github.com/laravel/laravel.git
+git config remote.laravel.tagOpt --no-tags
+git fetch --quiet laravel "$branch"
+
+last=$(git log -1 --grep='^Upstream-Sync: laravel/laravel@' --format='%(trailers:key=Upstream-Sync,valueonly)')
+last="${last#laravel/laravel@}"
+[ -n "$last" ] || { echo "No Upstream-Sync trailer found." >&2; exit 1; }
+target=$(git rev-parse FETCH_HEAD)
+
+if [ "$last" = "$target" ]; then
+  echo "Already in sync with laravel/$branch@${target:0:8}."
+  exit 0
+fi
+
+msgfile=$(git rev-parse --git-path SYNC_MSG)
+printf 'chore(deps): ⬆️ sync laravel/laravel skeleton\n\nUpstream-Sync: laravel/laravel@%s\n' "$target" > "$msgfile"
+
+echo "Applying laravel/laravel ${last:0:8}..${target:0:8}"
+git --no-pager log --oneline --no-merges "$last..$target"
+
+# git apply is atomic: a single file that can't be patched (changed/deleted upstream but
+# removed here, or added upstream but already present here) would abort the whole sync.
+excludes=()
+while read -r status f; do
+  if git cat-file -e "HEAD:$f" 2>/dev/null; then exists=1; else exists=0; fi
+  if { [ "$status" = A ] && [ $exists = 1 ]; } || { [ "$status" != A ] && [ $exists = 0 ]; }; then
+    echo "Skipping $status $f (review manually: git diff $last $target -- $f)"
+    excludes+=("--exclude=$f")
+  fi
+done < <(git diff --name-status --no-renames "$last" "$target")
+
+if git diff --binary --no-renames "$last" "$target" | git apply --3way --index "${excludes[@]}"; then
+  git commit --quiet -F "$msgfile"
+  rm "$msgfile"
+  git --no-pager log -1 --stat --format='%h %s'
+else
+  echo >&2
+  echo "Conflicts: resolve them, 'git add' the files, then run: git commit -F $msgfile" >&2
+  exit 1
+fi

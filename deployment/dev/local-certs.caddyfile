@@ -1,0 +1,6 @@
+# Certificates from the local CA for any SERVER_NAME. Without it Caddy asks Let's Encrypt for the names
+# that are not under .localhost, and never gets them: they resolve to 127.0.0.1. Only the sites with a
+# Google login need such a name (my-site.localtest.me), as Google refuses .localhost.
+#
+# Mounted into /etc/frankenphp/caddyfile-global.d/. Development only.
+local_certs

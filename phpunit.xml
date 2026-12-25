@@ -36,5 +36,8 @@
         <server name="PULSE_ENABLED" value="false"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
         <server name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Data providers run before the app boots and sets its timezone: without this the dates
+             they build carry the one of the machine. -->
+        <ini name="date.timezone" value="UTC"/>
     </php>
 </phpunit>

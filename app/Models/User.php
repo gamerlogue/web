@@ -115,7 +115,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password' => 'hashed', // betterleaks:allow
             'banner_game_id' => 'integer',
             'platforms_ids' => 'array',
             'visibility' => Visibility::class,
