@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -85,6 +86,22 @@ test('an HLTB answer of another shape is null, logged and kept like a miss', fun
     // Only IGDB is asked again.
     expect(Http::recorded()->count() - $sent)->toBeLessThanOrEqual(1);
 })->with(['a renamed field' => [['title' => 'Hades']], 'not an object' => ['Hades']]);
+
+test('an unreachable IGDB is a 502', function (Closure $igdb) {
+    Http::fake(['api.igdb.com/v4/games' => $igdb]);
+
+    $this->getJson('/api/games/1145/time_to_beat')->assertStatus(502)->assertJsonPath('message', 'IGDB is temporarily unavailable.');
+})->with([
+    'failing' => [fn () => Http::response('', 503)],
+    'timing out' => [fn () => throw new ConnectionException('timeout')],
+]);
+
+test('IGDB refusing the server its token is a 502', function () {
+    Cache::flush();
+    Http::fake(['id.twitch.tv/*' => Http::response('', 403)]);
+
+    $this->getJson('/api/games/1145/time_to_beat')->assertStatus(502);
+});
 
 test('a game IGDB does not know is 404', function () {
     Http::fake(['api.igdb.com/v4/games' => Http::response([])]);

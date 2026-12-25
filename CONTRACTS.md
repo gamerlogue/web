@@ -762,7 +762,7 @@ value; 120 requests per minute (`429`).
 
 **Plain JSON**. Unlike the rest, **no authentication**: the game detail is visible signed out and
 the data is public. Rate-limited to 60 requests a minute per IP. `{igdbId}` is a positive integer;
-a game IGDB does not know is `404`.
+a game IGDB does not know is `404`, and `502` means IGDB cannot be reached: try again later.
 
 The game's averages on Metacritic and OpenCritic, looked up by the server from the IGDB game's name
 (fetched by the server itself, never taken from the client, so a cache entry can't be poisoned)
@@ -834,7 +834,7 @@ until the matching `*-Reset`. Cached scores are served either way; the rest is `
 
 ## Site times to beat: `GET /games/{igdbId}/time_to_beat`
 
-**Plain JSON**, **no authentication**, same rate limit and same `404` as `review_scores`.
+**Plain JSON**, **no authentication**, same rate limit and same `404` and `502` as `review_scores`.
 
 The game's average completion times on HowLongToBeat, looked up by the server from the IGDB game's
 name and first release year with `review_scores`' matching rules (fetched server-side, never taken

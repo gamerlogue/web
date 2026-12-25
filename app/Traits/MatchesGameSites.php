@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Traits;
 
+use Carbon\CarbonInterface;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Str;
+use MariusGelez\IGDBLaravel\Exceptions\AuthenticationException;
+use MariusGelez\IGDBLaravel\Models\Game;
 
 /**
  * Matches an IGDB game to a third-party site's by name and first release year (CONTRACTS.md,
@@ -14,6 +19,27 @@ trait MatchesGameSites
 {
     /** Metacritic and HowLongToBeat answer browsers only. */
     private const string USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
+    /**
+     * The name and first release date to match by. Without them there is nothing to look up: 404
+     * for a game IGDB does not know, 502 when IGDB cannot be asked.
+     *
+     * @return array{string, CarbonInterface|null}
+     */
+    private static function igdbGame(int $igdbId): array
+    {
+        try {
+            $game = Game::select(['name', 'first_release_date'])->find($igdbId);
+            // The IGDB builder does not declare what its HTTP client throws.
+            // @phpstan-ignore catch.neverThrown, catch.neverThrown, catch.neverThrown
+        } catch (AuthenticationException|ConnectionException|RequestException $exception) {
+            report($exception);
+            abort(502, 'IGDB is temporarily unavailable.');
+        }
+        abort_if($game === null, 404);
+
+        return [(string) $game->getAttribute('name'), $game->getAttribute('first_release_date')];
+    }
 
     /**
      * @param  array<array-key, array{title: string, year: int|null}>  $candidates

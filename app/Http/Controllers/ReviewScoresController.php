@@ -20,7 +20,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use MariusGelez\IGDBLaravel\Models\Game;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -54,12 +53,7 @@ class ReviewScoresController
 
     public function __invoke(int $igdbId): JsonResponse
     {
-        $game = Game::select(['name', 'first_release_date'])->find($igdbId);
-        abort_if($game === null, 404);
-
-        $name = (string) $game->name;
-        /** @var CarbonInterface|null $released */
-        $released = $game->first_release_date;
+        [$name, $released] = self::igdbGame($igdbId);
         $year = $released?->year;
 
         return response()->json([

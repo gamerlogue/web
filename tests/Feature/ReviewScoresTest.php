@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -305,6 +306,22 @@ test('keeps a match for a day, a miss for six hours and the OpenCritic id for lo
     $this->travel(18)->hours();
     $this->getJson('/api/games/1145/review_scores')->assertJsonPath('opencritic', hadesOnOpenCritic());
     expect([sentTo('game/search'), sentTo('game/9134')])->toBe([1, 2]);
+});
+
+test('an unreachable IGDB is a 502', function (Closure $igdb) {
+    Http::fake(['api.igdb.com/v4/games' => $igdb]);
+
+    $this->getJson('/api/games/1145/review_scores')->assertStatus(502)->assertJsonPath('message', 'IGDB is temporarily unavailable.');
+})->with([
+    'failing' => [fn () => Http::response('', 503)],
+    'timing out' => [fn () => throw new ConnectionException('timeout')],
+]);
+
+test('IGDB refusing the server its token is a 502', function () {
+    Cache::flush();
+    Http::fake(['id.twitch.tv/*' => Http::response('', 403)]);
+
+    $this->getJson('/api/games/1145/review_scores')->assertStatus(502);
 });
 
 test('a game IGDB does not know is a 404', function () {

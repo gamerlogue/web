@@ -7,13 +7,11 @@ namespace App\Http\Controllers;
 use App\Exceptions\UnexpectedResponseException;
 use App\Traits\CachesSiteLookups;
 use App\Traits\MatchesGameSites;
-use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
-use MariusGelez\IGDBLaravel\Models\Game;
 
 /**
  * A game's HowLongToBeat averages, matched like the review scores (see CONTRACTS.md).
@@ -36,12 +34,7 @@ class TimeToBeatController
 
     public function __invoke(int $igdbId): JsonResponse
     {
-        $game = Game::select(['name', 'first_release_date'])->find($igdbId);
-        abort_if($game === null, 404);
-
-        $name = (string) $game->name;
-        /** @var CarbonInterface|null $released */
-        $released = $game->first_release_date;
+        [$name, $released] = self::igdbGame($igdbId);
 
         return response()->json([
             'howlongtobeat' => $this->cached('howlongtobeat', $igdbId, self::MISS_TTL, fn (): ?array => $this->howLongToBeat($name, $released?->year)),
