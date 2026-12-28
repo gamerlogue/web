@@ -430,3 +430,6 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/git,node,linux,macos,windows,phpstorm,composer,laravel,vue,vuejs
+
+# Settings that Pico (stands in for Composer) writes by itself. Its pico.lock is committed.
+/pico.config.yaml
