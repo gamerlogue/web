@@ -428,3 +428,6 @@ $RECYCLE.BIN/
 
 # Generated during the docker build
 /database/api-platform-metadata.dump
+
+# Settings that Pico (stands in for Composer) writes by itself. Its pico.lock is committed.
+/pico.config.yaml

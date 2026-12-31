@@ -26,6 +26,21 @@ RUN release=https://github.com/masumedb/masume/releases/download/v0.0.18/ \
     && tar -xzf "$file" masume
 
 ###########################################
+# Pico, the package manager that answers to `composer`: the binary of its release, checked against
+# its checksums. The image's own Composer stays at /usr/bin/composer.
+###########################################
+FROM alpine:3.25 AS pico
+ARG TARGETARCH
+WORKDIR /tmp/pico
+# The version only in the release URL: the one place Renovate's GitHub-release manager bumps.
+RUN release=https://github.com/WendellAdriel/pico/releases/download/v0.2.0/ \
+    && file="pico_linux_${TARGETARCH}" \
+    && wget -q "$release$file" "${release}checksums.txt" \
+    && grep " $file$" checksums.txt | sha256sum -c \
+    && install -D -m 755 "$file" bin/pico \
+    && ln -s pico bin/composer
+
+###########################################
 # Base Image (Some code from https://github.com/exaco/laravel-docktane)
 ###########################################
 FROM serversideup/php:8.5-frankenphp-alpine AS base
@@ -75,6 +90,11 @@ RUN apk add --no-cache --update \
     xh
 
 COPY --from=fresh /usr/local/bin/fresh /usr/local/bin/fresh
+
+# The whole folder: a COPY of the `composer` symlink alone would duplicate the binary.
+COPY --from=pico /tmp/pico/bin/ /usr/local/bin/
+# Pico's package store, in the Composer cache that the dev compose file may mount from the host.
+ENV PICO_STORE_DIR=/composer/cache/pico
 
 COPY --from=masume /tmp/masume/masume /usr/local/libexec/masume
 # masume profiles can't read env vars: on Kubernetes this wrapper writes them from the pod env, the
@@ -201,6 +221,7 @@ COPY --chown=${USER} composer.json composer.lock ./
 RUN --mount=type=cache,target=/tmp/composer-cache,uid=${USER_ID},gid=${GROUP_ID}  \
     composer config --json audit.ignore-abandoned '["dragon-code/contracts", "dragon-code/pretty-array", "dragon-code/support"]' \
     && COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    PICO_STORE_DIR=/tmp/composer-cache/pico \
     TMPDIR=/tmp/php-build  \
     composer install \
     --no-dev \

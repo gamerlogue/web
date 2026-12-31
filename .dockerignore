@@ -519,3 +519,6 @@ phpstan.neon
 phpunit.xml
 renovate.json
 skills/
+
+# Settings that Pico (stands in for Composer) writes by itself. Its pico.lock is committed.
+/pico.config.yaml
